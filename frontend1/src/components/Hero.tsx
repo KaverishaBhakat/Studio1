@@ -1,0 +1,55 @@
+import { Chevron } from "./Icons";
+import TextReveal from "./TextReveal";
+import DotMatrix from "./DotMatrix";
+
+export default function Hero() {
+  return (
+    <section className="hero" id="about">
+      {/* fixed background — stays put while the content scrolls over it */}
+      <div className="hero__bg" aria-hidden="true">
+        <video
+          className="hero__video"
+          src="/hero-video.mp4"
+          poster="/images/hero-bg.jpg"
+          autoPlay
+          loop
+          muted
+          playsInline
+        />
+      </div>
+
+      <div className="hero__center">
+        <p className="hero__tag">AI-NATIVE SECURITY PLATFORM</p>
+        <DotMatrix as="h1" className="hero__title" text="See Risk. Stop Spread." />
+      </div>
+
+      {/* Precise architectural tab cut at bottom-right matching .light section */}
+      <svg
+        className="hero__curve"
+        viewBox="0 0 1440 220"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M0 220 L1036 220 Q1058 220 1074 204 L1158 36 Q1174 20 1196 20 L1440 20 L1440 220 Z"
+          fill="currentColor"
+        />
+      </svg>
+
+      <div className="hero__bottom">
+        <p className="hero__copy">
+          <TextReveal text="Identify weak signals, map attack paths, and" />
+          <br />
+          <TextReveal text="stop incidents before they escalate." />
+        </p>
+
+        <a href="#demo" className="cta cta--dark">
+          <span className="cta__icon cta__icon--orange">
+            <Chevron />
+          </span>
+          <TextReveal text="Request a Demo" className="cta__label" />
+        </a>
+      </div>
+    </section>
+  );
+}
