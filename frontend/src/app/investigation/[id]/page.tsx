@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import { Chevron } from "@/components/Icons";
 import { useLiveScan } from "@/lib/live";
+import { noxisApi } from "@/lib/api";
+import SiteInspectionPanel, { SiteInspection } from "@/components/SiteInspectionPanel";
 
 // Display names for the LangGraph nodes/agents the backend actually emits.
 const AGENT_LABELS: Record<string, string> = {
@@ -14,6 +16,7 @@ const AGENT_LABELS: Record<string, string> = {
   financial: "Financial Risk Agent",
   domain_identity: "Domain & Identity Agent",
   reputation: "Reputation Agent",
+  site_inspection: "Site Inspection Agent",
   privacy_guardian: "Privacy Agent",
   retrieval: "Semantic Retrieval Agent",
   lexical: "Lexical Analysis",
@@ -27,7 +30,15 @@ const STAGES: Array<{ key: string; label: string; done: string }> = [
   { key: "critic", label: "Synthesis + Critic Validation", done: "REPORT_VALIDATED" },
 ];
 
-type AgentState = "WAITING" | "RUNNING" | "COMPLETED" | "UNAVAILABLE";
+type AgentState = "WAITING" | "RUNNING" | "COMPLETED" | "UNAVAILABLE" | "NOT APPLICABLE";
+
+// Agents that had nothing to evaluate are not failures; say what was missing in plain words.
+const REASON_TEXT: Record<string, string> = {
+  no_authoritative_reference: "no brand claim to verify",
+  no_urls: "no link in the input",
+  insufficient_evidence: "nothing to evaluate",
+  no_text: "no text to analyse",
+};
 
 function fmt(ts?: number) {
   return ts ? new Date(ts).toLocaleTimeString() : "";
@@ -48,6 +59,10 @@ function describe(type: string, data?: Record<string, unknown>): string {
       return `Pattern retrieval: ${d.matches ?? 0} related pattern(s) · vector ${d.vector ?? "n/a"} · exact ${d.exact ?? "n/a"}`;
     case "REPUTATION_CHECK_COMPLETED":
       return `Reputation: ${d.verdict ?? "UNKNOWN"} · provider ${Array.isArray(d.providerStatus) ? d.providerStatus.join(",") : d.providerStatus ?? "n/a"}`;
+    case "SITE_INSPECTED":
+      return `Site inspected: ${d.domain ?? "?"} · ${String(d.verdict ?? "unknown").replace(/_/g, " ")}${d.safetyScore !== null && d.safetyScore !== undefined ? ` · safety ${d.safetyScore}/100` : ""}${d.fetched ? "" : " · page not loaded"}${d.aiUsed ? " · Gemini" : ""}`;
+    case "DISPATCH_FAILED":
+      return "Cloud dispatch could not reach this backend; NOXIS Core started the job directly";
     case "RISK_CALCULATED":
       return `Risk calculated: ${d.band ?? "?"}${d.score !== undefined && d.score !== null ? ` (${d.score}/100)` : ""}`;
     default:
@@ -69,12 +84,23 @@ export default function InvestigationRoomPage() {
       if (!a) continue;
       if (e.type === "AGENT_STARTED") m.set(a, { state: "RUNNING" });
       if (e.type === "AGENT_COMPLETED") m.set(a, { state: "COMPLETED", detail: `${e.data?.findings ?? 0} finding(s)` });
-      if (e.type === "AGENT_UNAVAILABLE") m.set(a, { state: "UNAVAILABLE", detail: String(e.data?.reason ?? "") });
+      if (e.type === "AGENT_UNAVAILABLE") {
+        const reason = String(e.data?.reason ?? "");
+        const na = REASON_TEXT[reason];
+        m.set(a, na ? { state: "NOT APPLICABLE", detail: na } : { state: "UNAVAILABLE", detail: reason });
+      }
     }
     return m;
   }, [events]);
 
   const seen = new Set(events.map((e) => e.type));
+
+  // Once finished, load the report so the live-site inspection can be shown here too.
+  const [site, setSite] = useState<SiteInspection | null>(null);
+  useEffect(() => {
+    if (!terminal || status === "failed" || !scanId) return;
+    noxisApi.getScanReport(scanId).then((r) => setSite(r.report?.siteInspection ?? null)).catch(() => setSite(null));
+  }, [terminal, status, scanId]);
 
   return (
     <AppShell title={`Investigation // ${scanId.slice(0, 12)}`}>
@@ -159,6 +185,8 @@ export default function InvestigationRoomPage() {
             )}
           </div>
         </div>
+
+        {site && <SiteInspectionPanel data={site} title="LIVE SITE INSPECTION · PAGE FETCHED ON NOXIS CORE" />}
 
         <div className="nx-bento nx-bento--white">
           <span className="nx-tag nx-tag--light">04 / FINDINGS ({findings.length})</span>

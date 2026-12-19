@@ -81,6 +81,11 @@ async def create_scan(request: Request, principal: Principal = Depends(current_p
         raise AppError(422, "IMAGE_REQUIRED")
     if not red.redacted_text.strip() and image is None:
         raise AppError(422, "EMPTY_INPUT")
+    if image is not None and not red.redacted_text.strip() and not (qr or {}).get("payloads") and not storage_id:
+        # Nothing to investigate: the image is used only for local QR decoding, and no code was readable.
+        raise AppError(422, "QR_NOT_FOUND",
+                       "No QR code could be read from this image. Upload a sharper or closer image of the code, "
+                       "paste the link or message as text, or allow image analysis so Gemini can read the screenshot.")
 
     lang = detect_language(red.redacted_text)["language"]
     args = {

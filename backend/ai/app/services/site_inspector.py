@@ -379,11 +379,11 @@ AI_TASK = (
 )
 
 
-async def ai_assess(gemini, facts_block: str, page_text: str) -> tuple[AiAssessment | None, str | None]:
+async def ai_assess(gemini, facts_block: str, page_text: str, timeout: float = 30) -> tuple[AiAssessment | None, str | None]:
     if gemini is None or not getattr(gemini, "enabled", False):
         return None, "not_configured"
     try:
-        res = await asyncio.wait_for(gemini.generate_json(AI_TASK, AiAssessment, page_text[:12000] or "(no visible text)", context=facts_block), timeout=30)
+        res = await asyncio.wait_for(gemini.generate_json(AI_TASK, AiAssessment, page_text[:12000] or "(no visible text)", context=facts_block), timeout=timeout)
     except GeminiUnavailable as e:
         return None, str(e) or "unavailable"
     except asyncio.TimeoutError:
@@ -450,7 +450,7 @@ VERDICT_TEXT = {
 # ---------------------------------------------------------------- main entry point
 
 async def inspect_site(raw_url: str, *, reputation=None, convex=None, gemini=None, gateway=None,
-                       lookup_indicators=None) -> dict:
+                       lookup_indicators=None, ai_timeout: float = 30) -> dict:
     t0 = time.perf_counter()
     facts = analyze_url(raw_url)  # raises UrlRejected for unusable input
     sig = _Signals()
@@ -726,7 +726,7 @@ async def inspect_site(raw_url: str, *, reputation=None, convex=None, gemini=Non
             f"Keyword indicators: {', '.join(h['indicator'] for h in page['keywordHits'][:8]) or 'none'}",
             f"Redirect hops: {len(redirect_chain)}",
         ]
-        ai, ai_error = await ai_assess(gemini, "\n".join(facts_lines), page_text)
+        ai, ai_error = await ai_assess(gemini, "\n".join(facts_lines), page_text, timeout=ai_timeout)
         if ai is not None and official:
             ai.impersonatedBrand = None  # a brand cannot be imitated on its own official domain
         timings["aiMs"] = int((time.perf_counter() - t) * 1000)
@@ -808,3 +808,34 @@ async def inspect_site(raw_url: str, *, reputation=None, convex=None, gemini=Non
         "checkedAt": int(time.time() * 1000),
         "disclaimer": "Automated assessment from public signals. Weights are engineering defaults, not validated probabilities.",
     }
+
+
+# ---------------------------------------------------------------- shared cache (extension deep scan + investigations)
+
+_CACHE_TTL = 600.0
+_CACHE: dict[tuple[str, bool], tuple[float, dict]] = {}
+_INFLIGHT: dict[tuple[str, bool], asyncio.Task] = {}
+
+
+async def inspect_site_cached(raw_url: str, *, fresh: bool = False, **kwargs) -> tuple[dict, bool]:
+    """inspect_site with a 10-minute per-URL cache and in-flight de-duplication.
+
+    The same URL checked from the extension and then investigated on the web fetches the page and calls
+    Gemini once. Results without AI are cached separately from results with AI.
+    """
+    key = (analyze_url(raw_url).normalized, kwargs.get("gemini") is not None)
+    now = time.time()
+    hit = _CACHE.get(key)
+    if hit and not fresh and now - hit[0] < _CACHE_TTL:
+        return hit[1], True
+    task = _INFLIGHT.get(key)
+    if task is None:
+        task = asyncio.create_task(inspect_site(raw_url, **kwargs))
+        _INFLIGHT[key] = task
+        task.add_done_callback(lambda _t, k=key: _INFLIGHT.pop(k, None))
+    report = await asyncio.shield(task)
+    if len(_CACHE) > 500:
+        for k in sorted(_CACHE, key=lambda k: _CACHE[k][0])[:100]:
+            _CACHE.pop(k, None)
+    _CACHE[key] = (time.time(), report)
+    return report, False

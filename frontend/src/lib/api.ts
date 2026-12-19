@@ -148,6 +148,8 @@ export interface RiskContribution {
   [k: string]: unknown;
 }
 
+import type { SiteInspection } from "@/components/SiteInspectionPanel";
+
 export interface TrustReport {
   scanId: string;
   status: ScanStatus;
@@ -169,6 +171,7 @@ export interface TrustReport {
   identity?: Record<string, unknown>;
   privacy?: { detectedTypes?: string[]; redactedCount?: number };
   reputation?: { verdict?: string; sources?: Array<Record<string, unknown>>; providerStatus?: string[] };
+  siteInspection?: SiteInspection | null;
   relatedPatterns?: Array<{ patternKey: string; title: string; category: string; matchType: string; similarity?: number; source?: Record<string, unknown> | string }>;
   relatedCampaigns?: Array<Record<string, unknown>>;
   agents?: Array<{ agent: string; state: string; usedAi?: boolean; error?: string | null; latencyMs?: number }>;

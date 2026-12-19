@@ -135,6 +135,24 @@ img {
   background: #fff;
   color: var(--ink);
 }
+.cta--sm {
+  height: calc(var(--u) * 38);
+  padding: calc(var(--u) * 3);
+  border-radius: calc(var(--u) * 7);
+  font-size: calc(var(--u) * 12.5);
+}
+.cta--sm .cta__icon {
+  width: calc(var(--u) * 32);
+  height: calc(var(--u) * 32);
+  border-radius: calc(var(--u) * 5);
+}
+.cta--sm .cta__icon svg {
+  width: calc(var(--u) * 11);
+  height: calc(var(--u) * 11);
+}
+.cta--sm .cta__label {
+  padding: 0 calc(var(--u) * 13) 0 calc(var(--u) * 14);
+}
 
 /* ---------- NAV ---------- */
 

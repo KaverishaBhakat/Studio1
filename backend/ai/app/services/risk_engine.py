@@ -2,9 +2,9 @@
 
 The score is an evidence-weighted index, NOT a probability of fraud.
 
-Policy 1.0:
-- Groups and maximum weights: url_reputation 35, identity 20,
-  social_engineering 20, financial 15, scam_patterns 10.
+Policy 1.1:
+- Groups and maximum weights: url_reputation 35, site_content 30, identity 20,
+  social_engineering 20, financial 15, scam_patterns 10. (1.0 had no site_content.)
 - Within a group, findings sharing an independence group are correlated: only
   the strongest counts. Independent indicators combine as 1 - prod(1 - s).
 - Score = 100 * sum(contributions) / sum(weights of applicable groups that
@@ -15,6 +15,9 @@ Policy 1.0:
   MIN_EVIDENCE_COVERAGE the band is INCONCLUSIVE unless the score is already
   HIGH or above (found evidence counts; missing evidence never implies safety).
 - A provider-verified or reviewed malicious indicator sets a floor of 80.
+- Site inspection of the live page sets a floor of 70 when its deterministic
+  checks rate the page "dangerous" and 45 when "suspicious" (its AI opinion
+  alone can never produce either verdict).
 - Enforcement (BLOCK / WARN / NONE) is decided separately from the band.
   AI-only findings can never produce BLOCK.
 """
@@ -24,9 +27,10 @@ from dataclasses import dataclass
 
 from app.models.findings import AgentResult, Finding
 
-WEIGHTS = {"url_reputation": 35, "identity": 20, "social_engineering": 20, "financial": 15, "scam_patterns": 10}
+WEIGHTS = {"url_reputation": 35, "site_content": 30, "identity": 20, "social_engineering": 20, "financial": 15, "scam_patterns": 10}
 BANDS = [(80, "CRITICAL"), (60, "HIGH"), (30, "MODERATE"), (0, "LOW")]
 VERIFIED_MALICIOUS_FLOOR = 80
+SITE_FLOORS = {"dangerous": 70.0, "suspicious": 45.0}
 
 
 @dataclass
@@ -97,6 +101,12 @@ def calculate(inp: RiskInput, policy_version: str, min_coverage: float) -> dict:
     if verified and score < VERIFIED_MALICIOUS_FLOOR:
         score = float(VERIFIED_MALICIOUS_FLOOR)
         rules_applied.append({"rule": "verified_malicious_floor", "findingIds": [f.findingId for f in verified]})
+
+    site = next((r for r in inp.agent_results if r.agent == "site_inspection" and "site_content" in groups), None)
+    site_verdict = ((site.data.get("report") or {}).get("verdict") if site else None)
+    if site_verdict in SITE_FLOORS and score < SITE_FLOORS[site_verdict]:
+        score = SITE_FLOORS[site_verdict]
+        rules_applied.append({"rule": f"site_inspection_{site_verdict}_floor", "floor": SITE_FLOORS[site_verdict]})
 
     band = _band(score)
     if coverage < min_coverage and band in ("LOW", "MODERATE"):

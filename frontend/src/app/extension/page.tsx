@@ -103,6 +103,16 @@ export default function ExtensionInstallPage() {
           <p className="nx-eyebrow">NOXIS SHIELD / MANIFEST V3</p>
           <h1 className="nx-h2" style={{ marginBottom: 4 }}>Install NOXIS Shield.</h1>
           <p className="nx-card-p">Load the built Chrome Manifest V3 extension from <code>extension/dist/</code>, then connect it to this account.</p>
+          <a
+            href="https://github.com/KaverishaBhakat/Studio1/tree/main/extension"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="nx-btn-dark"
+            style={{ width: "fit-content" }}
+          >
+            <span className="nx-btn-dark__sq"><Chevron /></span>
+            <span>Open Extension on GitHub</span>
+          </a>
         </div>
 
         <div className="nx-grid-12">

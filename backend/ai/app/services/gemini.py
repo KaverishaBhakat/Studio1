@@ -11,6 +11,7 @@ Prompt-injection posture:
 from __future__ import annotations
 
 import asyncio
+import time
 import logging
 import math
 import re
@@ -78,6 +79,25 @@ class GeminiService:
             from google import genai
 
             self._client = genai.Client(api_key=settings.gemini_api_key)
+        # Outcome of the most recent real call ("ok" or a reason), and a cool-down so a revoked key or an
+        # exhausted quota does not get hit again by every agent of every scan.
+        self.last_status: str | None = None
+        self.last_status_at: float = 0.0
+        self._blocked_until: float = 0.0
+        self._blocked_reason: str = ""
+
+    def _gate(self) -> None:
+        if time.time() < self._blocked_until:
+            raise GeminiUnavailable(self._blocked_reason)
+
+    def _record(self, status: str, err: Exception | None = None) -> None:
+        self.last_status, self.last_status_at = status, time.time()
+        if status == "rate_limited":
+            m = re.search(r"retry(?:Delay)?['\"]?\s*[:=]?\s*['\"]?(\d+(?:\.\d+)?)s", str(err or ""), re.I)
+            wait = min(300.0, float(m.group(1))) if m else 60.0
+            self._blocked_until, self._blocked_reason = time.time() + wait, "rate_limited"
+        elif status in ("invalid_api_key", "model_not_found"):
+            self._blocked_until, self._blocked_reason = time.time() + 600, status
 
     @property
     def enabled(self) -> bool:
@@ -131,7 +151,9 @@ class GeminiService:
 
     async def _generate(self, contents: list, config) -> str:
         assert self._client is not None
+        self._gate()
         async with self._sem:
+            self._gate()  # another call may have hit the quota while this one waited
             res = None
             for attempt in range(2):  # one bounded retry, only for transient provider errors
                 try:
@@ -143,11 +165,14 @@ class GeminiService:
                 except asyncio.TimeoutError:
                     raise GeminiUnavailable("timeout")
                 except Exception as e:
-                    transient = type(e).__name__ == "ServerError" or getattr(e, "code", None) in (429, 500, 502, 503, 504)
+                    # Retry once only for server errors. A 429 means the quota is spent: retrying just burns more.
+                    transient = type(e).__name__ == "ServerError" or getattr(e, "code", None) in (500, 502, 503, 504)
                     logger.warning("gemini generate failed: %s (attempt %d)", type(e).__name__, attempt + 1)
                     if not transient or attempt == 1:
+                        self._record(_reason(e), e)
                         raise GeminiUnavailable(_reason(e))
                     await asyncio.sleep(0.8)
+        self._record("ok")
         text = res.text or ""
         if not text:
             raise GeminiUnavailable("empty_response")
@@ -160,6 +185,7 @@ class GeminiService:
         from google.genai import types
 
         dims = self._s.embedding_dimensions
+        self._gate()
         async with self._sem:
             try:
                 res = await asyncio.wait_for(
@@ -174,6 +200,7 @@ class GeminiService:
                 raise GeminiUnavailable("timeout")
             except Exception as e:
                 logger.warning("gemini embed failed: %s", type(e).__name__)
+                self._record(_reason(e), e)
                 raise GeminiUnavailable(_reason(e))
         out = []
         for emb in res.embeddings or []:

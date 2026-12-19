@@ -752,10 +752,16 @@ export default function NoxisLandingSections() {
                     </button>
                   ))}
                 </div>
-                <Link href="/extension" className="nx-btn-dark" style={{ width: "fit-content", position: "relative", zIndex: 2 }}>
+                <a
+                  href="https://github.com/KaverishaBhakat/Studio1/tree/main/extension"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="nx-btn-dark"
+                  style={{ width: "fit-content", position: "relative", zIndex: 2 }}
+                >
                   <span className="nx-btn-dark__sq"><Chevron /></span>
                   <span>Get NOXIS Shield</span>
-                </Link>
+                </a>
                 <DitherCanvas mode="dissolve" className="nx-bento__glitter" columns={46} />
               </div>
             </div>
@@ -1020,10 +1026,15 @@ export default function NoxisLandingSections() {
                 <span className="nx-btn-dark__sq"><Chevron /></span>
                 <span>Launch NOXIS</span>
               </Link>
-              <Link href="/extension" className="nx-btn-light">
+              <a
+                href="https://github.com/KaverishaBhakat/Studio1/tree/main/extension"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="nx-btn-light"
+              >
                 <span className="nx-btn-light__sq"><Chevron /></span>
                 <span>Get NOXIS Shield</span>
-              </Link>
+              </a>
             </div>
           </div>
 
