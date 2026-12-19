@@ -1,10 +1,11 @@
+import Link from "next/link";
 import { Chevron } from "./Icons";
 import TextReveal from "./TextReveal";
 import DotMatrix from "./DotMatrix";
 
 export default function Hero() {
   return (
-    <section className="hero" id="about">
+    <section className="hero" id="overview">
       {/* fixed background — stays put while the content scrolls over it */}
       <div className="hero__bg" aria-hidden="true">
         <video
@@ -19,7 +20,7 @@ export default function Hero() {
       </div>
 
       <div className="hero__center">
-        <p className="hero__tag">AI-NATIVE SECURITY PLATFORM</p>
+        <p className="hero__tag">NOXIS / AGENTIC DIGITAL SECURITY</p>
         <DotMatrix as="h1" className="hero__title" text="See Risk. Stop Spread." />
       </div>
 
@@ -38,17 +39,25 @@ export default function Hero() {
 
       <div className="hero__bottom">
         <p className="hero__copy">
-          <TextReveal text="Identify weak signals, map attack paths, and" />
+          <TextReveal text="See beyond deception. Investigate suspicious messages," />
           <br />
-          <TextReveal text="stop incidents before they escalate." />
+          <TextReveal text="uncover malicious links and protect your digital identity." />
         </p>
 
-        <a href="#demo" className="cta cta--dark">
-          <span className="cta__icon cta__icon--orange">
-            <Chevron />
-          </span>
-          <TextReveal text="Request a Demo" className="cta__label" />
-        </a>
+        <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+          <Link href="/extension" className="cta cta--light">
+            <span className="cta__icon cta__icon--black">
+              <Chevron />
+            </span>
+            <TextReveal text="Get NOXIS Shield" className="cta__label" />
+          </Link>
+          <Link href="/dashboard" className="cta cta--dark">
+            <span className="cta__icon cta__icon--orange">
+              <Chevron />
+            </span>
+            <TextReveal text="Launch NOXIS" className="cta__label" />
+          </Link>
+        </div>
       </div>
     </section>
   );

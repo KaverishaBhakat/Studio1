@@ -1,42 +1,48 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Chevron, Logo } from "./Icons";
 import TextReveal from "./TextReveal";
 
-const LINKS = ["About", "Products", "Media", "FAQ", "Contact"] as const;
+const LINKS = [
+  { label: "Overview", href: "#overview" },
+  { label: "Intelligence", href: "#intelligence" },
+  { label: "Protection", href: "#protection" },
+  { label: "How It Works", href: "#how-it-works" },
+  { label: "Technology", href: "#technology" },
+] as const;
 
 export default function Navbar() {
-  const [active, setActive] = useState<(typeof LINKS)[number]>("About");
+  const [active, setActive] = useState<string>("Overview");
 
   return (
     <>
-    {/* the logo sits outside the header so mix-blend-mode can invert it against the page */}
-    <a href="#" className="nav__logo" aria-label="Sentra home">
-      <Logo className="nav__logo-svg" />
-    </a>
-    <header className="nav">
+      {/* Logo sits outside header so mix-blend-mode inverts against light/dark sections */}
+      <Link href="/" className="nav__logo" aria-label="NOXIS home">
+        <Logo className="nav__logo-svg" />
+      </Link>
+      <header className="nav">
+        <nav className="nav__pill" aria-label="Primary">
+          {LINKS.map((l) => (
+            <a
+              key={l.label}
+              href={l.href}
+              className={`nav__link ${active === l.label ? "is-active" : ""}`}
+              onClick={() => setActive(l.label)}
+            >
+              {l.label}
+            </a>
+          ))}
+        </nav>
 
-      <nav className="nav__pill" aria-label="Primary">
-        {LINKS.map((l) => (
-          <a
-            key={l}
-            href={`#${l.toLowerCase()}`}
-            className={`nav__link ${active === l ? "is-active" : ""}`}
-            onClick={() => setActive(l)}
-          >
-            {l}
-          </a>
-        ))}
-      </nav>
-
-      <a href="#demo" className="nav__cta">
-        <span className="nav__cta-icon">
-          <Chevron />
-        </span>
-        <TextReveal text="Request a Demo" className="nav__cta-label" />
-      </a>
-    </header>
+        <Link href="/dashboard" className="nav__cta">
+          <span className="nav__cta-icon">
+            <Chevron />
+          </span>
+          <TextReveal text="Launch NOXIS" className="nav__cta-label" />
+        </Link>
+      </header>
     </>
   );
 }

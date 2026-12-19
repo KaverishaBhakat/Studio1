@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "FRAUDX — AI-Native Browser Security",
+  "name": "NOXIS Shield",
   "version": "0.1.0",
-  "description": "Detect weak signals, intercept suspicious links, and block verified threats before they escalate.",
+  "description": "Evidence-backed browser protection, suspicious link inspection and user-controlled digital defense.",
   "icons": {
     "16": "icons/icon-16.png",
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "FRAUDX",
+    "default_title": "NOXIS Shield",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",

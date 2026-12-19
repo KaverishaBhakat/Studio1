@@ -50,10 +50,10 @@ export function WarningApp() {
       <header className="fx-header" style={{ position: "relative", zIndex: 2 }}>
         <div className="fx-brand">
           <Logo className="fx-brand__logo" />
-          <span className="fx-brand__name">FRAUDX</span>
+          <span className="fx-brand__name">NOXIS SHIELD</span>
         </div>
         <span style={{ fontSize: 10, letterSpacing: "0.14em", color: "var(--muted)" }}>
-          FRAUDX / SECURITY INTERCEPT
+          NOXIS / SECURITY INTERCEPT
         </span>
       </header>
 
@@ -159,7 +159,7 @@ export function WarningApp() {
               )
             }
           >
-            Investigate with FRAUDX
+            Investigate with NOXIS
           </button>
           <button
             type="button"

@@ -25,7 +25,7 @@ export function HistoryApp() {
       <header className="fx-header">
         <div className="fx-brand">
           <Logo className="fx-brand__logo" />
-          <span className="fx-brand__name">FRAUDX</span>
+          <span className="fx-brand__name">NOXIS SHIELD</span>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           <button

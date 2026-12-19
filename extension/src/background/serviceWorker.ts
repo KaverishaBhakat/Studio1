@@ -8,13 +8,16 @@ import {
   ReputationEntry,
 } from "../shared/types";
 
-const STORAGE_KEY = "fraudx_state_v1";
-const SESSION_TOKEN_KEY = "fraudx_ext_token";
+const STORAGE_KEY = "noxis_shield_state_v1";
+const LEGACY_STORAGE_KEY = "fraudx_state_v1";
+const SESSION_TOKEN_KEY = "noxis_ext_token";
+const LEGACY_SESSION_TOKEN_KEY = "fraudx_ext_token";
 const CACHE_TTL_MS = 15 * 60 * 1000;
 
 async function loadState(): Promise<ExtensionState> {
-  const stored = await chrome.storage.local.get(STORAGE_KEY);
-  const raw = stored[STORAGE_KEY] as Partial<ExtensionState> | undefined;
+  const stored = await chrome.storage.local.get([STORAGE_KEY, LEGACY_STORAGE_KEY]);
+  // Backward-compatible migration from FRAUDX storage key
+  const raw = (stored[STORAGE_KEY] ?? stored[LEGACY_STORAGE_KEY]) as Partial<ExtensionState> | undefined;
   return {
     settings: { ...DEFAULT_SETTINGS, ...(raw?.settings ?? {}) },
     blocklist: Array.isArray(raw?.blocklist) ? raw.blocklist : [],
@@ -159,8 +162,8 @@ async function checkUrlWithBackend(
     return { entry: cached, backendOnline: state.backendOnline };
   }
 
-  const sessionStore = await chrome.storage.session.get(SESSION_TOKEN_KEY);
-  const token = sessionStore[SESSION_TOKEN_KEY] as string | undefined;
+  const sessionStore = await chrome.storage.session.get([SESSION_TOKEN_KEY, LEGACY_SESSION_TOKEN_KEY]);
+  const token = (sessionStore[SESSION_TOKEN_KEY] ?? sessionStore[LEGACY_SESSION_TOKEN_KEY]) as string | undefined;
 
   if (token) {
     try {
@@ -183,8 +186,8 @@ async function checkUrlWithBackend(
         const entry: ReputationEntry = {
           domain,
           verdict: data.verdict ?? "unknown",
-          source: data.source ?? "FRAUDX Backend",
-          reason: data.reason ?? "Evaluated by FRAUDX threat intelligence.",
+          source: data.source ?? "NOXIS Backend",
+          reason: data.reason ?? "Evaluated by NOXIS threat intelligence.",
           checkedAt: Date.now(),
           riskScore: data.riskScore ?? null,
           evidence: data.evidence,
@@ -217,12 +220,13 @@ chrome.runtime.onInstalled.addListener(() => {
     const state = await loadState();
     await saveState(state);
     await syncDnrRules(state);
-    chrome.alarms.create("fraudx-feed-sync", { periodInMinutes: 30 });
+    chrome.alarms.clear("fraudx-feed-sync");
+    chrome.alarms.create("noxis-feed-sync", { periodInMinutes: 30 });
   })();
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name !== "fraudx-feed-sync") return;
+  if (alarm.name !== "noxis-feed-sync" && alarm.name !== "fraudx-feed-sync") return;
   void (async () => {
     const state = await loadState();
     state.lastFeedSync = Date.now();

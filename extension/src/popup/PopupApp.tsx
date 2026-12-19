@@ -157,7 +157,7 @@ export function PopupApp() {
       <header className="fx-header">
         <div className="fx-brand">
           <Logo className="fx-brand__logo" />
-          <span className="fx-brand__name">FRAUDX</span>
+          <span className="fx-brand__name">NOXIS SHIELD</span>
         </div>
         <button
           type="button"
@@ -323,7 +323,7 @@ export function PopupApp() {
         {/* 8. Dashboard CTA */}
         <div style={{ paddingTop: 2 }}>
           <SplitActionButton
-            label="Open Dashboard"
+            label="Open NOXIS"
             variant="dark"
             iconTone="orange"
             onClick={() => {

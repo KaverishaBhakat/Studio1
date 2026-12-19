@@ -1,4 +1,4 @@
-@import "../../../packages/ui/tokens.css";
+@import "../ui/tokens.css";
 
 .fx-popup {
   width: 400px;

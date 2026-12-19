@@ -13,11 +13,19 @@ const jetbrainsMono = localFont({
   display: "swap",
 });
 
-
 export const metadata: Metadata = {
-  title: "Sentra — See Risk. Stop Spread.",
+  title: {
+    default: "NOXIS — See beyond deception.",
+    template: "%s | NOXIS",
+  },
   description:
-    "AI-native security platform. Identify weak signals, map attack paths, and stop incidents before they escalate.",
+    "Agentic AI Digital Trust & Safety Platform. Detect. Investigate. Protect. Investigate suspicious messages, uncover malicious links, connect fraud patterns and protect your digital identity.",
+  openGraph: {
+    title: "NOXIS — See beyond deception.",
+    description:
+      "Agentic AI Digital Trust & Safety Platform. Multimodal fraud detection, specialized AI agents, explainable risk assessment, and proactive browser protection.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -16,8 +16,8 @@ export function Chevron({ className }: IconProps) {
   );
 }
 
-export function Logo({ className }: IconProps) {
-  // Exact Sentra/FRAUDX rounded chamfered block with four-point star cutout
+export function NoxisLogo({ className }: IconProps) {
+  // Exact NOXIS rounded chamfered block with four-point star cutout
   return (
     <svg className={className} viewBox="0 0 32 32" aria-hidden="true">
       <path
@@ -29,3 +29,5 @@ export function Logo({ className }: IconProps) {
     </svg>
   );
 }
+
+export const Logo = NoxisLogo;
