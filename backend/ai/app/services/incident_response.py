@@ -89,9 +89,9 @@ _EVIDENCE = {
 }
 
 _LIMITS = {
-    "en": "FRAUDX does not file complaints or contact anyone on your behalf, and cannot guarantee that money will be recovered.",
-    "hi": "FRAUDX आपकी ओर से शिकायत दर्ज नहीं करता या किसी से संपर्क नहीं करता, और पैसे वापस मिलने की गारंटी नहीं दे सकता।",
-    "bn": "FRAUDX আপনার হয়ে অভিযোগ দায়ের করে না বা কারও সঙ্গে যোগাযোগ করে না, এবং টাকা ফেরতের নিশ্চয়তা দিতে পারে না।",
+    "en": "NOXIS does not file complaints or contact anyone on your behalf, and cannot guarantee that money will be recovered.",
+    "hi": "NOXIS आपकी ओर से शिकायत दर्ज नहीं करता या किसी से संपर्क नहीं करता, और पैसे वापस मिलने की गारंटी नहीं दे सकता।",
+    "bn": "NOXIS আপনার হয়ে অভিযোগ দায়ের করে না বা কারও সঙ্গে যোগাযোগ করে না, এবং টাকা ফেরতের নিশ্চয়তা দিতে পারে না।",
 }
 
 
@@ -121,7 +121,7 @@ def build_plan(scenarios: list[str], language: str, findings: list[dict] | None 
     return {
         "language": lang,
         "translated": lang != "en",
-        "translationNote": None if lang == "en" else "Translated by the FRAUDX team from English; not professionally reviewed. English text included for reference.",
+        "translationNote": None if lang == "en" else "Translated by the NOXIS team from English; not professionally reviewed. English text included for reference.",
         "scenarios": scen,
         "immediateActions": [a for a in chosen if a["priority"] <= 2],
         "recoveryChecklist": [a for a in chosen if a["priority"] > 2],

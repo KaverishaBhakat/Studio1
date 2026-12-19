@@ -1,4 +1,4 @@
-"""FRAUDX FastAPI service."""
+"""NOXIS Core — FastAPI service."""
 from __future__ import annotations
 
 import logging
@@ -102,7 +102,7 @@ class BodyLimitMiddleware:
 def create_app() -> FastAPI:
     s = get_settings()
     app = FastAPI(
-        title="FRAUDX API",
+        title="NOXIS Core API",
         version=APP_VERSION,
         description="Agentic digital trust and safety backend. Detect. Protect. Prevent.",
         lifespan=lifespan,

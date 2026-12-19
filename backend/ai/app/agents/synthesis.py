@@ -26,11 +26,11 @@ _INDICATOR_CATEGORY = [
 ]
 
 LABELS = {
-    "en": {"intro": "FRAUDX found {n} warning sign(s).", "band": "Risk band: {band} (evidence coverage {cov}%).", "main": "Main signals: {sig}.",
+    "en": {"intro": "NOXIS found {n} warning sign(s).", "band": "Risk band: {band} (evidence coverage {cov}%).", "main": "Main signals: {sig}.",
            "none": "No specific warning signs were detected in the evidence that could be checked.", "inconclusive": "There was not enough evidence coverage to rate this message; absence of warning signs does not mean it is safe."},
-    "hi": {"intro": "FRAUDX को {n} चेतावनी संकेत मिले।", "band": "जोखिम स्तर: {band} (साक्ष्य कवरेज {cov}%)।", "main": "मुख्य संकेत: {sig}।",
+    "hi": {"intro": "NOXIS को {n} चेतावनी संकेत मिले।", "band": "जोखिम स्तर: {band} (साक्ष्य कवरेज {cov}%)।", "main": "मुख्य संकेत: {sig}।",
            "none": "जांचे जा सके साक्ष्यों में कोई विशेष चेतावनी संकेत नहीं मिला।", "inconclusive": "इस संदेश को आंकने के लिए पर्याप्त साक्ष्य नहीं थे; चेतावनी संकेत न मिलने का अर्थ यह नहीं कि यह सुरक्षित है।"},
-    "bn": {"intro": "FRAUDX {n}টি সতর্কতা সংকেত পেয়েছে।", "band": "ঝুঁকির স্তর: {band} (প্রমাণ কভারেজ {cov}%)।", "main": "প্রধান সংকেত: {sig}।",
+    "bn": {"intro": "NOXIS {n}টি সতর্কতা সংকেত পেয়েছে।", "band": "ঝুঁকির স্তর: {band} (প্রমাণ কভারেজ {cov}%)।", "main": "প্রধান সংকেত: {sig}।",
            "none": "যাচাইযোগ্য প্রমাণে কোনো নির্দিষ্ট সতর্কতা সংকেত পাওয়া যায়নি।", "inconclusive": "এই বার্তাটি মূল্যায়নের জন্য যথেষ্ট প্রমাণ ছিল না; সতর্কতা সংকেত না থাকা মানেই নিরাপদ নয়।"},
 }
 

@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   DitherCanvas,
   DotMatrixHeading,
@@ -7,18 +7,67 @@ import {
   SectionLabel,
   SplitActionButton,
 } from "@fraudx/ui";
-import { openExtensionPage } from "../shared/client";
-import { Verdict } from "../shared/types";
+import { openExtensionPage, sendBgMessage } from "../shared/client";
+import { ExtensionState, Verdict } from "../shared/types";
+
+function safeHttpUrl(raw: string): string {
+  try {
+    const u = new URL(raw);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.toString() : "";
+  } catch {
+    return "";
+  }
+}
 
 export function WarningApp() {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
-  const targetUrl = params.get("url") ?? "";
-  const domain = params.get("domain") ?? "unknown.destination";
-  const verdict = (params.get("verdict") ?? "blocked") as Verdict;
-  const source = params.get("source") ?? "DNR Enforcement";
-  const reason =
-    params.get("reason") ??
-    "A verified threat or active blocking rule prevented this navigation.";
+  const targetUrl = safeHttpUrl(params.get("url") ?? "");
+  const domain = (params.get("domain") ?? "").toLowerCase().replace(/[^a-z0-9.-]/g, "") || "unknown destination";
+  const via = params.get("source") ?? "";
+  // The explanation comes from the extension's own state, never from URL text (this page is web-accessible).
+  const [verdict, setVerdict] = useState<Verdict>("unknown");
+  const [source, setSource] = useState("NOXIS Shield");
+  const [reason, setReason] = useState("Checking why this page was stopped…");
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    void sendBgMessage<ExtensionState>("GET_STATE")
+      .then((st) => {
+        const m = (list: string[]) => list.find((d) => domain === d || domain.endsWith(`.${d}`));
+        const personal = m(st.blocklist);
+        const ind = st.feed.find((i) => domain === i.target || domain.endsWith(`.${i.target}`));
+        const cached = Object.values(st.reputationCache).find((e) => e.domain === domain);
+        if (personal) {
+          setVerdict("blocked");
+          setSource("Your blocklist (browser DNR rule)");
+          setReason(`You blocked ${personal}. Chrome stopped this navigation before the page loaded.`);
+        } else if (ind) {
+          setVerdict(ind.verdict === "VERIFIED_MALICIOUS" ? "malicious" : "suspicious");
+          setSource(`NOXIS reviewed threat feed${ind.synthetic ? " (synthetic test indicator)" : ""}`);
+          setReason(`${ind.target} is a reviewer-approved indicator (${ind.verdict}${ind.source ? `, source: ${ind.source}` : ""}).`);
+        } else if (cached && (cached.verdict === "malicious" || cached.verdict === "suspicious")) {
+          setVerdict(cached.verdict);
+          setSource(cached.source);
+          setReason(cached.reason);
+        } else {
+          setVerdict("unknown");
+          setSource("NOXIS Shield");
+          setReason("No current rule or evidence explains this redirect. The rule may have been removed.");
+        }
+      })
+      .catch(() => setReason("Could not read NOXIS Shield state."));
+  }, [domain]);
+
+  const proceed = async () => {
+    const dest = targetUrl || `https://${domain}/`;
+    if (!window.confirm(`Allow ${domain} for 10 minutes and continue? Only do this if you are sure the site is legitimate.`)) return;
+    try {
+      await sendBgMessage("ALLOW_TEMPORARILY", { domain, minutes: 10 });
+      window.location.assign(dest);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : String(e));
+    }
+  };
 
   const headline = (() => {
     switch (verdict) {
@@ -33,7 +82,7 @@ export function WarningApp() {
     }
   })();
 
-  const isHardBlock = verdict === "blocked" || verdict === "malicious";
+  void via;
 
   const handleReturnToSafety = () => {
     if (window.history.length > 1) {
@@ -73,9 +122,7 @@ export function WarningApp() {
           <SectionLabel index="INTERCEPT" title={verdict.toUpperCase()} tone="dark" />
           <DotMatrixHeading as="h1" text={headline} dotSize={4.8} />
           <p style={{ maxWidth: 560, fontSize: 13.5, lineHeight: 1.6, color: "#c8c8c8" }}>
-            {verdict === "suspicious"
-              ? "This destination triggered heuristic suspicion signals. It has not been confirmed as malicious, but caution is advised."
-              : reason}
+            {reason}
           </p>
         </div>
 
@@ -168,16 +215,12 @@ export function WarningApp() {
           >
             Manage Blocklist
           </button>
-          {!isHardBlock && targetUrl && (
-            <button
-              type="button"
-              className="fx-btn-sec"
-              style={{ color: "var(--muted)" }}
-              onClick={() => window.location.assign(targetUrl)}
-            >
-              Proceed Anyway
+          {domain !== "unknown destination" && (
+            <button type="button" className="fx-btn-sec" style={{ color: "var(--muted)" }} onClick={() => void proceed()}>
+              Proceed anyway (10 min)
             </button>
           )}
+          {notice && <p style={{ fontSize: 11, color: "var(--orange)" }}>{notice}</p>}
         </div>
       </main>
     </div>

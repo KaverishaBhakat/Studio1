@@ -42,6 +42,8 @@ const OPS: Record<string, [Kind, Ref]> = {
   "extension.createSession": ["mutation", internal.extension.createSession],
   "extension.checkSession": ["query", internal.extension.checkSession],
   "extension.revokeForUser": ["mutation", internal.extension.revokeForUser],
+  "extension.createPairingCode": ["mutation", internal.extension.createPairingCode],
+  "extension.consumePairingCode": ["mutation", internal.extension.consumePairingCode],
   "incidents.createForUser": ["mutation", internal.incidents.createForUser],
   "incidents.getForUser": ["query", internal.incidents.getForUser],
   "incidents.updateForUser": ["mutation", internal.incidents.updateForUser],
@@ -54,6 +56,8 @@ const OPS: Record<string, [Kind, Ref]> = {
   "campaigns.reviewEdgeForUser": ["mutation", internal.campaigns.reviewEdgeForUser],
   "campaigns.seedPatternLink": ["mutation", internal.campaigns.seedPatternLink],
   "users.getRole": ["query", internal.users.getRole],
+  // Lets the API start a job itself when Convex cannot reach it (cloud Convex + local API).
+  "scans.jobPayload": ["query", internal.scans.jobPayload],
 };
 
 /** Job-lifecycle callbacks accepted on /internal/events. */

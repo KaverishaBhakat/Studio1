@@ -61,7 +61,7 @@ class GoogleSafeBrowsing(ReputationProvider):
 
     async def check_url(self, url: str) -> ProviderResult:
         body = {
-            "client": {"clientId": "fraudx", "clientVersion": "0.1.0"},
+            "client": {"clientId": "noxis", "clientVersion": "0.1.0"},
             "threatInfo": {
                 "threatTypes": ["MALWARE", "SOCIAL_ENGINEERING", "UNWANTED_SOFTWARE", "POTENTIALLY_HARMFUL_APPLICATION"],
                 "platformTypes": ["ANY_PLATFORM"],
@@ -129,6 +129,28 @@ def cache_key(url: str) -> str:
     return "url:" + hashlib.sha256(url.encode()).hexdigest()
 
 
+class QuotaLimiter:
+    """In-process sliding-window quota (per minute and per day) for a rate-limited provider such as VirusTotal."""
+
+    def __init__(self, per_minute: int, per_day: int) -> None:
+        self.per_minute, self.per_day = per_minute, per_day
+        self._minute: list[float] = []
+        self._day: list[float] = []
+
+    def try_acquire(self, now: float | None = None) -> bool:
+        now = time.time() if now is None else now
+        self._minute = [t for t in self._minute if now - t < 60]
+        self._day = [t for t in self._day if now - t < 86400]
+        if len(self._minute) >= self.per_minute or len(self._day) >= self.per_day:
+            return False
+        self._minute.append(now)
+        self._day.append(now)
+        return True
+
+
+_VERDICT_ORDER = {"VERIFIED_MALICIOUS": 3, "SUSPICIOUS": 2, "NO_THREAT_DETECTED": 1, "UNKNOWN": 0}
+
+
 class ReputationService:
     def __init__(self, settings: Settings, convex, http: httpx.AsyncClient | None = None) -> None:
         self._s = settings
@@ -139,17 +161,58 @@ class ReputationService:
             self.provider = GoogleSafeBrowsing(settings.google_safe_browsing_api_key, self._http)
         elif settings.reputation_provider == "virustotal":
             self.provider = VirusTotal(settings.virustotal_api_key, self._http)
+        self.secondary: ReputationProvider | None = None
+        if settings.reputation_secondary_provider == "virustotal":
+            self.secondary = VirusTotal(settings.virustotal_api_key, self._http)
+        self._vt_quota = QuotaLimiter(settings.virustotal_requests_per_minute, settings.virustotal_requests_per_day)
+        self._inflight: dict[str, asyncio.Future] = {}
 
     async def aclose(self) -> None:
         await self._http.aclose()
 
-    async def check(self, facts: UrlFacts, timeout: float) -> dict:
-        """Returns {verdict, status, sources[], cached}. Never raises for provider failures."""
+    async def check(self, facts: UrlFacts, timeout: float, deep: bool = False) -> dict:
+        """Returns {verdict, status, sources[], cached}. Never raises for provider failures.
+
+        deep=True (full investigations only) also consults the secondary provider, subject to its quota.
+        """
+        if not deep or self.secondary is None or not facts.eligible_for_lookup:
+            return await self._check_one(self.provider, facts, timeout)
+        primary, secondary = await asyncio.gather(
+            self._check_one(self.provider, facts, timeout),
+            self._check_one(self.secondary, facts, timeout, quota=self._vt_quota),
+        )
+        if self.provider is None:
+            return secondary
+        results = [r for r in (primary, secondary) if r["status"] == "ok"] or [primary]
+        verdict = max((r["verdict"] for r in results), key=lambda v: _VERDICT_ORDER.get(v, 0))
+        return {**primary, "verdict": verdict, "status": "ok" if any(r["status"] == "ok" for r in (primary, secondary)) else primary["status"],
+                "sources": primary["sources"] + secondary["sources"], "cached": primary.get("cached", False) and secondary.get("cached", False)}
+
+    async def _check_one(self, provider: "ReputationProvider | None", facts: UrlFacts, timeout: float,
+                         quota: "QuotaLimiter | None" = None) -> dict:
+        key = cache_key(facts.normalized) if provider is self.provider else f"{provider.name}:" + cache_key(facts.normalized) if provider else ""
+        if key and key in self._inflight:  # dedupe concurrent identical lookups
+            return await asyncio.shield(self._inflight[key])
+        fut: asyncio.Future = asyncio.get_running_loop().create_future()
+        if key:
+            self._inflight[key] = fut
+        try:
+            res = await self._check_uncached(provider, facts, timeout, key, quota)
+            fut.set_result(res)
+            return res
+        except BaseException as e:
+            fut.set_exception(e)
+            fut.exception()  # mark retrieved
+            raise
+        finally:
+            if key:
+                self._inflight.pop(key, None)
+
+    async def _check_uncached(self, provider, facts: UrlFacts, timeout: float, key: str, quota) -> dict:
         if not facts.eligible_for_lookup:
             return {"verdict": "UNKNOWN", "status": "ineligible", "reason": facts.ineligible_reason, "sources": [], "cached": False}
-        if self.provider is None:
+        if provider is None:
             return {"verdict": "UNKNOWN", "status": "not_configured", "sources": [], "cached": False}
-        key = cache_key(facts.normalized)
         now = int(time.time() * 1000)
         try:
             cached = await asyncio.wait_for(self._convex.call("threats.cacheGet", {"key": key, "now": now}, retries=0), timeout=min(0.6, timeout))
@@ -158,13 +221,22 @@ class ReputationService:
         if cached:
             return {"verdict": cached["verdict"], "status": "ok", "sources": cached["sources"], "cached": True,
                     "checkedAt": cached["checkedAt"], "expiresAt": cached["expiresAt"]}
+        if quota is not None and not quota.try_acquire():
+            result = ProviderResult(provider.name, "UNKNOWN", "rate_limited", now, {"reason": "local_quota"})
+            return {"verdict": "UNKNOWN", "status": "rate_limited", "sources": [{**asdict(result), "expiresAt": now}], "cached": False,
+                    "checkedAt": now, "expiresAt": now}
         try:
-            result = await asyncio.wait_for(self.provider.check_url(facts.normalized), timeout=timeout)
+            result = await asyncio.wait_for(provider.check_url(facts.normalized), timeout=timeout)
         except asyncio.TimeoutError:
-            result = ProviderResult(self.provider.name, "UNKNOWN", "unavailable", now, {"reason": "timeout"})
+            result = ProviderResult(provider.name, "UNKNOWN", "unavailable", now, {"reason": "timeout"})
+        except httpx.HTTPStatusError as e:
+            code = e.response.status_code
+            logger.warning("reputation provider http error: %s %s", provider.name, code)
+            status = "rate_limited" if code == 429 else "unavailable"
+            result = ProviderResult(provider.name, "UNKNOWN", status, now, {"reason": "invalid_credentials" if code in (401, 403) else f"http_{code}"})
         except Exception as e:
             logger.warning("reputation provider error: %s", type(e).__name__)
-            result = ProviderResult(self.provider.name, "UNKNOWN", "unavailable", now, {"reason": type(e).__name__})
+            result = ProviderResult(provider.name, "UNKNOWN", "unavailable", now, {"reason": type(e).__name__})
         source = asdict(result)
         expires = result.observedAt + result.cacheTtlSeconds * 1000
         source["expiresAt"] = expires

@@ -54,6 +54,8 @@ async def update_incident(incident_id: str, body: IncidentPatch, request: Reques
     args = {"userId": principal.user_id, "incidentId": incident_id, "scenarios": plan["scenarios"], "timeline": timeline, "plan": plan, "language": plan["language"]}
     if body.status:
         args["status"] = body.status
+    if body.completedSteps is not None:
+        args["completedSteps"] = [k[:120] for k in body.completedSteps]
     return await convex.call("incidents.updateForUser", args)
 
 
@@ -70,4 +72,4 @@ async def export_incident(body: IncidentExport, request: Request, principal: Pri
     report = await _report(convex, principal.user_id, incident.get("scanId"))
     pdf = build_incident_pdf(incident, report)
     return Response(pdf, media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="fraudx-incident-{body.incidentId[:12]}.pdf"', "Cache-Control": "no-store"})
+                    headers={"Content-Disposition": f'attachment; filename="noxis-incident-{body.incidentId[:12]}.pdf"', "Cache-Control": "no-store"})

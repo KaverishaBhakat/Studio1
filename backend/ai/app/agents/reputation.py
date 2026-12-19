@@ -31,7 +31,7 @@ async def reputation_agent(state: InvestigationState, deps: Deps) -> AgentResult
         targets = lookup_targets(facts)
         indicators, rep = await asyncio.gather(
             lookup_indicators(deps.convex, targets),
-            deps.reputation.check(facts, timeout=4.0),
+            deps.reputation.check(facts, timeout=4.0, deep=True),
         )
         for ind in indicators:
             sev = 1.0 if ind["verdict"] == "VERIFIED_MALICIOUS" else 0.7
@@ -40,7 +40,7 @@ async def reputation_agent(state: InvestigationState, deps: Deps) -> AgentResult
                 agent="reputation", indicatorType="reviewed_threat_indicator", evidenceGroup="url_reputation", severity=sev,
                 excerpt=None, independenceGroup="rep_indicator", origin="provider", verification="verified",
                 sourceRef=f"indicator:{ind['indicatorId']}",
-                explanation=f"{ind['target']} matches a reviewed FRAUDX threat indicator ({ind['verdict']}, source: {ind['source']}"
+                explanation=f"{ind['target']} matches a reviewed NOXIS threat indicator ({ind['verdict']}, source: {ind['source']}"
                             + (", synthetic test fixture" if ind.get("synthetic") else "") + ").",
             ))
             verdicts.append(ind["verdict"])

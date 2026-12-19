@@ -14,7 +14,12 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.agents.reputation import lookup_indicators
 from app.config import get_settings
-from app.models.api import Evidence, ExtensionSessionRequest, RevokeRequest, UrlCheckRequest, UrlCheckResponse
+import base64
+import secrets
+
+from app.models.api import (Evidence, ExtensionSessionRequest, PairingCodeRequest, PairingExchangeRequest, RevokeRequest,
+                            UrlCheckRequest, UrlCheckResponse)
+from app.utils.errors import AppError
 from app.security.auth import Authenticator, Principal, current_principal, current_user, get_authenticator
 from app.services import risk_engine
 from app.services.url_analysis import UrlRejected, analyze_url, lookup_targets
@@ -127,6 +132,62 @@ async def create_extension_session(body: ExtensionSessionRequest, request: Reque
     }, retries=0)
     token, exp = auth.issue_extension_token(principal.user_id, sid, sorted(set(body.scopes)), s.extension_token_ttl_seconds)
     return {"sessionId": sid, "token": token, "tokenExpiresAt": exp * 1000, "sessionExpiresAt": session["expiresAt"], "scopes": sorted(set(body.scopes))}
+
+
+PAIRING_TTL_SECONDS = 300
+EXTENSION_SCOPES = ["feed:read", "scan:create", "url:check"]
+# Unambiguous alphabet (no 0/O/1/I/L) so codes can be typed by hand.
+_PAIR_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+
+def _normalize_code(code: str) -> str:
+    return code.replace("-", "").strip().upper()
+
+
+def _hash_code(code: str) -> str:
+    return hashlib.sha256(("noxis-pairing:" + _normalize_code(code)).encode()).hexdigest()
+
+
+def _s256(verifier: str) -> str:
+    return base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+
+
+@router.post("/v1/extension/pairing", status_code=201)
+async def create_pairing_code(body: PairingCodeRequest, request: Request, principal: Principal = Depends(current_user)) -> dict:
+    """Signed-in dashboard issues a one-time code (5 min, single use) bound to the extension's PKCE challenge.
+
+    The code alone is useless: redeeming it also requires the verifier that never leaves the extension.
+    """
+    raw = "".join(secrets.choice(_PAIR_ALPHABET) for _ in range(8))
+    res = await request.app.state.convex.call("extension.createPairingCode", {
+        "userId": principal.user_id, "codeHash": _hash_code(raw), "codeChallenge": body.codeChallenge,
+        "ttlSeconds": PAIRING_TTL_SECONDS, **({"label": body.label} if body.label else {}),
+    }, retries=0)
+    return {"pairingCode": f"{raw[:4]}-{raw[4:]}", "expiresAt": res["expiresAt"]}
+
+
+@router.post("/v1/extension/pair")
+async def exchange_pairing_code(body: PairingExchangeRequest, request: Request, auth: Authenticator = Depends(get_authenticator)) -> dict:
+    """Extension redeems a pairing code + PKCE verifier for a scoped session token. Unauthenticated by design."""
+    client = request.client.host if request.client else "unknown"
+    request.app.state.limiter.check(f"pair:{client}", 10, 60)
+    if len(_normalize_code(body.pairingCode)) != 8:
+        raise AppError(400, "INVALID_PAIRING_CODE", "Pairing code is invalid, expired or already used.")
+    consumed = await request.app.state.convex.call("extension.consumePairingCode", {
+        "codeHash": _hash_code(body.pairingCode), "verifierChallenge": _s256(body.codeVerifier), "now": int(time.time() * 1000),
+    }, retries=0)
+    if not consumed:
+        raise AppError(400, "INVALID_PAIRING_CODE", "Pairing code is invalid, expired or already used.")
+    s = get_settings()
+    user_id = consumed["ownerId"]
+    sid = auth.new_session_id()
+    label = body.label or consumed.get("label")
+    session = await request.app.state.convex.call("extension.createSession", {
+        "userId": user_id, "sessionId": sid, "scopes": EXTENSION_SCOPES, "ttlSeconds": SESSION_TTL_SECONDS,
+        **({"label": label} if label else {}),
+    }, retries=0)
+    token, exp = auth.issue_extension_token(user_id, sid, EXTENSION_SCOPES, s.extension_token_ttl_seconds)
+    return {"sessionId": sid, "token": token, "tokenExpiresAt": exp * 1000, "sessionExpiresAt": session["expiresAt"], "scopes": EXTENSION_SCOPES}
 
 
 @router.post("/v1/extension/refresh")

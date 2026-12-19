@@ -8,7 +8,7 @@ import {
   SplitActionButton,
 } from "@fraudx/ui";
 import { openExtensionPage, sendBgMessage } from "../shared/client";
-import { ExtensionState, ReputationEntry } from "../shared/types";
+import { ExtensionState, ReputationEntry, VERDICT_LABEL } from "../shared/types";
 
 export function ScannerApp() {
   const [urlInput, setUrlInput] = useState("");
@@ -16,14 +16,20 @@ export function ScannerApp() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ReputationEntry | null>(null);
   const [blockedDomains, setBlockedDomains] = useState<string[]>([]);
+  const [connected, setConnected] = useState(false);
+  const [error, setError] = useState("");
+  const [opening, setOpening] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const initial = params.get("url") ?? "";
     if (initial) setUrlInput(initial);
-    void sendBgMessage<ExtensionState>("GET_STATE").then((s) =>
-      setBlockedDomains(s.blocklist)
-    );
+    void sendBgMessage<ExtensionState>("GET_STATE")
+      .then((s) => {
+        setBlockedDomains(s.blocklist);
+        setConnected(s.account.connected);
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }, []);
 
   const handleScan = async (e: React.FormEvent) => {
@@ -45,22 +51,38 @@ export function ScannerApp() {
     }
 
     setLoading(true);
+    setError("");
     try {
-      const entry = await sendBgMessage<ReputationEntry>("SCAN_URL", {
-        url: normalized,
-      });
+      const entry = await sendBgMessage<ReputationEntry>("SCAN_URL", { url: normalized, fresh: true });
       setResult(entry);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
   };
 
+  const handleInvestigate = async () => {
+    if (!result?.url && !urlInput) return;
+    setOpening(true);
+    setError("");
+    try {
+      await sendBgMessage("CREATE_INVESTIGATION", { inputType: "url", text: urlInput.trim() });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setOpening(false);
+    }
+  };
+
   const handleBlockResult = async () => {
     if (!result?.domain) return;
-    const next = await sendBgMessage<ExtensionState>("BLOCK_DOMAIN", {
-      domain: result.domain,
-    });
-    setBlockedDomains(next.blocklist);
+    try {
+      const next = await sendBgMessage<ExtensionState>("BLOCK_DOMAIN", { domain: result.domain });
+      setBlockedDomains(next.blocklist);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
   };
 
   const isResultBlocked = Boolean(
@@ -119,6 +141,7 @@ export function ScannerApp() {
             aria-label="Destination URL"
             className="fx-input"
           />
+          {error && <p role="alert" style={{ fontSize: 11.5, color: "var(--orange)" }}>{error}</p>}
           {validationError && (
             <p style={{ fontSize: 11.5, color: "var(--orange)" }}>
               {validationError}
@@ -156,13 +179,15 @@ export function ScannerApp() {
                         : "fx-badge--muted"
                   }`}
                 >
-                  {result.verdict}
+                  {VERDICT_LABEL[result.verdict]}
                 </span>
               </div>
               <p style={{ marginTop: 10, fontSize: 14, fontWeight: 700, wordBreak: "break-all" }}>
                 {result.domain}
               </p>
               <p className="fx-card-sub">{result.reason}</p>
+              {result.notice && <p className="fx-card-sub" style={{ fontSize: 10.5 }}>{result.notice}</p>}
+              {result.offline && <p className="fx-card-sub" style={{ fontSize: 10.5, color: "var(--orange)" }}>Live reputation unavailable — local rules only.</p>}
             </BentoCard>
 
             <BentoCard surface="soft">
@@ -171,9 +196,13 @@ export function ScannerApp() {
                 {result.source}
               </p>
               <ul style={{ margin: "8px 0 0", paddingLeft: 16, fontSize: 11.5, lineHeight: 1.55 }}>
-                {(result.evidence ?? ["No additional evidence recorded"]).map((ev, i) => (
-                  <li key={i}>{ev}</li>
-                ))}
+                {!result.evidence?.length ? (
+                  <li>No evidence records returned{result.providerStatus ? ` (provider status: ${result.providerStatus})` : ""}.</li>
+                ) : (
+                  result.evidence.map((ev, i) => (
+                    <li key={i}>[{ev.kind}] {ev.source}: {ev.detail}{ev.synthetic ? " (synthetic fixture)" : ""}</li>
+                  ))
+                )}
               </ul>
             </BentoCard>
 
@@ -192,6 +221,9 @@ export function ScannerApp() {
                   disabled={isResultBlocked}
                 >
                   {isResultBlocked ? "Blocked in DNR" : "Block Domain"}
+                </button>
+                <button type="button" className="fx-btn-sec" onClick={() => void handleInvestigate()} disabled={!connected || opening} title={connected ? "" : "Connect your account first"}>
+                  {opening ? "Opening…" : connected ? "Full Investigation" : "Connect to investigate"}
                 </button>
               </div>
             </BentoCard>

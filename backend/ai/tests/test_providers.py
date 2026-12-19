@@ -107,3 +107,131 @@ async def test_service_timeout_and_ineligible(monkeypatch):
 def test_config_rejects_provider_without_key():
     with pytest.raises(Exception):
         Settings(_env_file=None, reputation_provider="virustotal")
+
+
+# ---- secondary provider (VirusTotal), quota and dedupe (regressions for NOXIS integration) ----
+
+from app.services.reputation import QuotaLimiter  # noqa: E402
+
+
+def test_quota_limiter_minute_and_day_windows():
+    q = QuotaLimiter(per_minute=4, per_day=5)
+    assert all(q.try_acquire(now=1000 + i) for i in range(4))
+    assert not q.try_acquire(now=1010)          # 5th in the same minute refused
+    assert q.try_acquire(now=1070)              # new minute
+    assert not q.try_acquire(now=1200)          # daily cap of 5 reached
+
+
+def _dual_service(handler, **over):
+    s = Settings(_env_file=None, reputation_provider="google_safe_browsing", google_safe_browsing_api_key="k",
+                 reputation_secondary_provider="virustotal", virustotal_api_key="v", **over)
+    return ReputationService(s, NoCache(), httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+
+
+async def test_secondary_used_only_for_deep_checks_and_merged():
+    calls = {"sb": 0, "vt": 0}
+
+    def handler(req):
+        if "virustotal" in req.url.host:
+            calls["vt"] += 1
+            return httpx.Response(200, json={"data": {"attributes": {"last_analysis_stats": {"malicious": 4, "suspicious": 0}}}})
+        calls["sb"] += 1
+        return httpx.Response(200, json={})
+    svc = _dual_service(handler)
+    shallow = await svc.check(analyze_url("https://x.test/"), timeout=1)
+    assert calls == {"sb": 1, "vt": 0} and shallow["verdict"] == "NO_THREAT_DETECTED"
+    deep = await svc.check(analyze_url("https://y.test/"), timeout=1, deep=True)
+    assert calls["vt"] == 1 and deep["verdict"] == "VERIFIED_MALICIOUS"
+    assert {s["provider"] for s in deep["sources"]} == {"google_safe_browsing", "virustotal"}
+
+
+async def test_secondary_quota_exhaustion_is_rate_limited_not_safe():
+    def handler(req):
+        return httpx.Response(200, json={"data": {"attributes": {"last_analysis_stats": {}}}}) if "virustotal" in req.url.host else httpx.Response(200, json={})
+    svc = _dual_service(handler, virustotal_requests_per_minute=1)
+    await svc.check(analyze_url("https://a.test/"), timeout=1, deep=True)
+    out = await svc.check(analyze_url("https://b.test/"), timeout=1, deep=True)
+    vt = [s for s in out["sources"] if s["provider"] == "virustotal"][0]
+    assert vt["status"] == "rate_limited" and vt["verdict"] == "UNKNOWN"
+
+
+async def test_concurrent_identical_lookups_are_deduplicated():
+    calls = {"n": 0}
+
+    async def handler(req):
+        calls["n"] += 1
+        await asyncio.sleep(0.05)
+        return httpx.Response(200, json={})
+    s = Settings(_env_file=None, reputation_provider="google_safe_browsing", google_safe_browsing_api_key="k")
+    svc = ReputationService(s, NoCache(), httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    facts = analyze_url("https://same.test/")
+    a, b = await asyncio.gather(svc.check(facts, timeout=1), svc.check(facts, timeout=1))
+    assert calls["n"] == 1 and a["verdict"] == b["verdict"] == "NO_THREAT_DETECTED"
+
+
+async def test_invalid_credentials_marked_unavailable():
+    svc = ReputationService(Settings(_env_file=None, reputation_provider="google_safe_browsing", google_safe_browsing_api_key="k"),
+                            NoCache(), httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(403, json={}))))
+    out = await svc.check(analyze_url("https://z.test/"), timeout=1)
+    assert out["status"] == "unavailable" and out["sources"][0]["detail"]["reason"] == "invalid_credentials"
+
+
+def test_config_rejects_secondary_without_key_or_same_as_primary():
+    with pytest.raises(Exception):
+        Settings(_env_file=None, reputation_secondary_provider="virustotal")
+    with pytest.raises(Exception):
+        Settings(_env_file=None, reputation_provider="virustotal", virustotal_api_key="v", reputation_secondary_provider="virustotal")
+
+
+async def test_gemini_retries_once_on_transient_server_error(monkeypatch):
+    s = Settings(_env_file=None, gemini_api_key="fake-key-not-used", gemini_model="fake-model")
+    g = GeminiService(s)
+    calls = {"n": 0}
+
+    class ServerError(Exception):
+        code = 503
+
+    class _Res:
+        text = '{"value": 7}'
+
+    class _Models:
+        async def generate_content(self, **kw):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise ServerError("unavailable")
+            return _Res()
+
+    class _Aio:
+        models = _Models()
+
+    class _Client:
+        aio = _Aio()
+
+    g._client = _Client()
+    out = await g.generate_json("t", Out, "x")
+    assert out.value == 7 and calls["n"] == 2
+
+
+async def test_gemini_does_not_retry_client_errors(monkeypatch):
+    s = Settings(_env_file=None, gemini_api_key="fake-key-not-used", gemini_model="fake-model")
+    g = GeminiService(s)
+    calls = {"n": 0}
+
+    class ClientError(Exception):
+        code = 404
+
+    class _Models:
+        async def generate_content(self, **kw):
+            calls["n"] += 1
+            raise ClientError("model not found")
+
+    class _Aio:
+        models = _Models()
+
+    class _Client:
+        aio = _Aio()
+
+    g._client = _Client()
+    with pytest.raises(GeminiUnavailable):
+        await g.generate_json("t", Out, "x")
+    assert calls["n"] == 1

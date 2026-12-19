@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import { Chevron } from "@/components/Icons";
-import { ApiError, noxisApi, ScanSummary } from "@/lib/api";
-import { getSession } from "@/lib/session";
+import { ApiError, errorMessage, noxisApi, ScanSummary } from "@/lib/api";
+import { getPrefs } from "@/lib/auth";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -20,15 +20,10 @@ export default function DashboardPage() {
     setLoading(true);
     setApiNotice(null);
     try {
-      const session = getSession();
-      const res = await noxisApi.listScans(session?.token);
+      const res = await noxisApi.listScans(null, 50);
       setScans(res.page ?? []);
     } catch (err) {
-      setApiNotice(
-        err instanceof ApiError
-          ? `${err.code}: ${err.message}`
-          : "Backend unavailable — start FastAPI on :8000 to load live scans."
-      );
+      setApiNotice(err instanceof ApiError ? err.message : "NOXIS Core is unreachable.");
     } finally {
       setLoading(false);
     }
@@ -36,6 +31,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     void loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleQuickScan = async (e: React.FormEvent) => {
@@ -44,27 +40,22 @@ export default function DashboardPage() {
     setSubmitting(true);
     try {
       const isUrl = /^https?:\/\//i.test(quickInput.trim());
-      const session = getSession();
-      const created = await noxisApi.createScan(
-        {
-          inputType: isUrl ? "url" : "text",
-          text: quickInput.trim(),
-          language: session?.language ?? "en",
-        },
-        session?.token
-      );
+      const prefs = getPrefs();
+      const created = await noxisApi.createScan({
+        inputType: isUrl ? "url" : "text",
+        text: quickInput.trim(),
+        preferredLanguage: prefs.language,
+        consent: { externalAi: prefs.externalAiDefault, externalImage: false, reputationLookup: true },
+      });
       router.push(`/investigation/${encodeURIComponent(created.scanId)}`);
     } catch (err) {
-      setApiNotice(err instanceof Error ? err.message : "Could not launch investigation");
-    } finally {
+      setApiNotice(errorMessage(err, "Could not launch investigation"));
       setSubmitting(false);
     }
   };
 
   const completedCount = scans.filter((s) => s.status === "completed").length;
-  const highRiskCount = scans.filter(
-    (s) => s.risk?.band?.toLowerCase() === "high" || s.risk?.band?.toLowerCase() === "critical"
-  ).length;
+  const highRiskCount = scans.filter((s) => ["high", "critical"].includes(String(s.riskBand ?? "").toLowerCase())).length;
 
   return (
     <AppShell title="Command Center">
@@ -115,7 +106,7 @@ export default function DashboardPage() {
         {/* Metrics Bento */}
         <div className="nx-grid-12">
           <div className="nx-bento nx-bento--white nx-col-4">
-            <span className="nx-tag nx-tag--light">TOTAL INVESTIGATIONS</span>
+            <span className="nx-tag nx-tag--light">RECENT INVESTIGATIONS (LAST 50)</span>
             <p style={{ fontSize: 32, fontWeight: 700 }}>{scans.length}</p>
           </div>
           <div className="nx-bento nx-bento--soft nx-col-4">
@@ -157,7 +148,7 @@ export default function DashboardPage() {
                       {s.redactedInput?.slice(0, 64) || s.scanId}
                     </div>
                     <div style={{ fontSize: 10.5, color: "#666" }}>
-                      {s.inputType.toUpperCase()} · {s.status}
+                      {s.inputType.toUpperCase()} · {s.status}{s.riskBand ? ` · ${s.riskBand}` : ""}{s.createdAt ? ` · ${new Date(s.createdAt).toLocaleString()}` : ""}
                     </div>
                   </div>
                   <Link href={`/reports/${encodeURIComponent(s.scanId)}`} style={{ fontSize: 11.5, fontWeight: 600 }}>

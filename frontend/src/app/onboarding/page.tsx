@@ -4,23 +4,27 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import { Chevron } from "@/components/Icons";
-import { getSession, setSession } from "@/lib/session";
+import { convexMutation, setPrefs } from "@/lib/auth";
 
 export default function OnboardingPage() {
   const router = useRouter();
   const [language, setLanguage] = useState<"en" | "hi" | "bn">("en");
-  const [redaction, setRedaction] = useState(true);
-  const [autoShield, setAutoShield] = useState(true);
+  const [externalAi, setExternalAi] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const handleContinue = () => {
-    const existing = getSession();
-    setSession({
-      username: existing?.username ?? "analyst",
-      token: existing?.token,
-      language,
-      privacyRedaction: redaction,
-    });
-    router.push("/dashboard");
+  const handleContinue = async () => {
+    setBusy(true);
+    setError("");
+    setPrefs({ language, externalAiDefault: externalAi });
+    try {
+      await convexMutation("users:updateProfile", { preferredLanguage: language });
+      router.push("/dashboard");
+    } catch (err) {
+      setError(err instanceof Error ? `Could not save to your account: ${err.message}` : "Could not save preferences.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -50,25 +54,24 @@ export default function OnboardingPage() {
 
           <div className="nx-bento nx-bento--soft nx-col-4">
             <span className="nx-tag nx-tag--light">02 / PRIVACY VEIL</span>
+            <p className="nx-card-p">OTPs, passwords, card numbers and keys are always redacted on the server before storage or AI.</p>
             <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5 }}>
-              <span>Redact OTPs & keys before AI</span>
-              <input type="checkbox" checked={redaction} onChange={(e) => setRedaction(e.target.checked)} />
+              <span>Allow Gemini analysis by default</span>
+              <input type="checkbox" checked={externalAi} onChange={(e) => setExternalAi(e.target.checked)} />
             </label>
           </div>
 
           <div className="nx-bento nx-bento--tile nx-col-4">
             <span className="nx-tag nx-tag--light">03 / NOXIS SHIELD</span>
-            <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5 }}>
-              <span>Enable smart link inspection</span>
-              <input type="checkbox" checked={autoShield} onChange={(e) => setAutoShield(e.target.checked)} />
-            </label>
+            <p className="nx-card-p">Browser protection settings live in the extension. Connect it from the Protection Center.</p>
           </div>
         </div>
 
+        {error && <p style={{ fontSize: 12, color: "var(--orange)" }}>{error}</p>}
         <div style={{ display: "flex", gap: 12 }}>
-          <button type="button" className="nx-btn-dark" onClick={handleContinue}>
+          <button type="button" className="nx-btn-dark" disabled={busy} onClick={() => void handleContinue()}>
             <span className="nx-btn-dark__sq"><Chevron /></span>
-            <span>Save & Open Dashboard</span>
+            <span>{busy ? "Saving…" : "Save & Open Dashboard"}</span>
           </button>
           <button type="button" className="nx-btn-light" onClick={() => router.push("/dashboard")}>
             <span>Skip Optional Setup</span>

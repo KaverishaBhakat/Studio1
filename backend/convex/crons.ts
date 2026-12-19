@@ -8,4 +8,5 @@ crons.interval("expire threat indicators", { minutes: 15 }, internal.threats.exp
 crons.interval("expire reputation cache", { hours: 1 }, internal.threats.cacheCleanup, {});
 crons.interval("expire replay nonces", { minutes: 10 }, internal.jobs.cleanupNonces, {});
 crons.interval("expire extension sessions", { hours: 6 }, internal.extension.cleanupSessions, {});
+crons.interval("expire pairing codes", { hours: 6 }, internal.extension.cleanupPairingCodes, {});
 export default crons;

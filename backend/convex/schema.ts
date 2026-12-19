@@ -297,6 +297,8 @@ export default defineSchema({
     language: v.string(),
     timeline: v.array(v.object({ at: v.number(), description: v.string() })),
     plan: v.any(),
+    // Checklist step keys the user marked done (NOXIS Recovery).
+    completedSteps: v.optional(v.array(v.string())),
     status: v.union(v.literal("open"), v.literal("resolved")),
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -313,6 +315,21 @@ export default defineSchema({
   })
     .index("by_owner_expiry", ["ownerId", "expiresAt"])
     .index("by_sessionId", ["sessionId"])
+    .index("by_expiry", ["expiresAt"]),
+
+  // One-time extension pairing codes. Only a SHA-256 hash of the code is stored;
+  // the code is single-use, short-lived and bound to a PKCE challenge from the extension.
+  pairingCodes: defineTable({
+    codeHash: v.string(),
+    ownerId: v.id("users"),
+    codeChallenge: v.string(),
+    label: v.optional(v.string()),
+    createdAt: v.number(),
+    expiresAt: v.number(),
+    usedAt: v.optional(v.number()),
+    failedAttempts: v.number(),
+  })
+    .index("by_codeHash", ["codeHash"])
     .index("by_expiry", ["expiresAt"]),
 
   replayNonces: defineTable({

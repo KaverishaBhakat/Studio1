@@ -6,7 +6,7 @@ import {
   SectionLabel,
 } from "@fraudx/ui";
 import { formatTime, openExtensionPage, sendBgMessage } from "../shared/client";
-import { ExtensionState } from "../shared/types";
+import { ExtensionState, VERDICT_LABEL } from "../shared/types";
 
 export function HistoryApp() {
   const [state, setState] = useState<ExtensionState | null>(null);
@@ -100,7 +100,7 @@ export function HistoryApp() {
                         : "fx-badge--muted"
                   }`}
                 >
-                  {item.verdict}
+                  {VERDICT_LABEL[item.verdict] ?? item.verdict}
                 </span>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <span style={{ fontSize: 11, color: "#666666" }}>

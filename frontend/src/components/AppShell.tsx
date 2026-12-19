@@ -2,9 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Logo } from "./Icons";
 import { noxisApi } from "@/lib/api";
+import { currentUser, getAccessToken, signOut } from "@/lib/auth";
 
 const NAV_GROUPS = [
   {
@@ -52,23 +53,63 @@ export default function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline">("checking");
+  const router = useRouter();
+  const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "degraded" | "offline">("checking");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [user, setUser] = useState<{ username: string } | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  // Protected route guard. Real authorization is enforced server-side (FastAPI + Convex);
+  // this only keeps signed-out users out of screens that cannot work for them.
+  useEffect(() => {
+    let active = true;
+    const check = async () => {
+      const token = await getAccessToken().catch(() => null);
+      if (!active) return;
+      if (!token) {
+        const next = typeof window !== "undefined" ? window.location.pathname + window.location.search : "/dashboard";
+        router.replace(`/login?next=${encodeURIComponent(next)}`);
+        return;
+      }
+      setUser(currentUser());
+      setAuthChecked(true);
+    };
+    void check();
+    const onAuth = () => void check();
+    window.addEventListener("noxis-auth", onAuth);
+    return () => {
+      active = false;
+      window.removeEventListener("noxis-auth", onAuth);
+    };
+  }, [router]);
 
   useEffect(() => {
     let active = true;
-    void noxisApi
-      .health()
-      .then(() => {
-        if (active) setBackendStatus("online");
-      })
-      .catch(() => {
-        if (active) setBackendStatus("offline");
-      });
+    const probe = () =>
+      noxisApi
+        .ready()
+        .then((r) => active && setBackendStatus(r.status === "ready" ? "online" : "degraded"))
+        .catch(() => active && setBackendStatus("offline"));
+    void probe();
+    const t = setInterval(probe, 30_000);
     return () => {
       active = false;
+      clearInterval(t);
     };
   }, []);
+
+  const handleSignOut = async () => {
+    await signOut();
+    router.replace("/login");
+  };
+
+  if (!authChecked) {
+    return (
+      <div style={{ minHeight: "100vh", background: "#000", color: "#a09fa3", display: "grid", placeItems: "center", fontSize: 12, letterSpacing: "0.1em" }}>
+        SYSTEM / VERIFYING SESSION…
+      </div>
+    );
+  }
 
   return (
     <div className="nx-shell">
@@ -147,6 +188,18 @@ export default function AppShell({
             >
               API: {backendStatus}
             </span>
+            {user && (
+              <span style={{ fontSize: 11, color: "#a09fa3" }} title="Signed in with Convex Auth">
+                {user.username}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              style={{ border: "1px solid #303030", background: "#111", color: "#fff", borderRadius: 6, padding: "5px 10px", fontSize: 11, cursor: "pointer" }}
+            >
+              Sign out
+            </button>
             <Link
               href="/scanner"
               style={{

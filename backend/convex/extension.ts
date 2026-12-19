@@ -71,3 +71,45 @@ export const cleanupSessions = internalMutation({
     return old.length;
   },
 });
+
+// ---------------------------------------------------------------- pairing (dashboard -> extension)
+
+const MAX_PAIRING_ATTEMPTS = 5;
+
+export const createPairingCode = internalMutation({
+  args: { userId: v.id("users"), codeHash: v.string(), codeChallenge: v.string(), ttlSeconds: v.number(), label: v.optional(v.string()) },
+  handler: async (ctx, { userId, codeHash, codeChallenge, ttlSeconds, label }) => {
+    await enforceRateLimit(ctx, `pairing:${userId}`, 20, 60 * 60 * 1000);
+    const now = Date.now();
+    const expiresAt = now + ttlSeconds * 1000;
+    await ctx.db.insert("pairingCodes", { codeHash, ownerId: userId, codeChallenge, label, createdAt: now, expiresAt, failedAttempts: 0 });
+    return { expiresAt };
+  },
+});
+
+/**
+ * Atomically consumes a pairing code. The caller (FastAPI) has already hashed the code and
+ * the PKCE verifier; both must match. Returns null for any failure (no oracle on which part failed).
+ */
+export const consumePairingCode = internalMutation({
+  args: { codeHash: v.string(), verifierChallenge: v.string(), now: v.number() },
+  handler: async (ctx, { codeHash, verifierChallenge, now }) => {
+    const row = await ctx.db.query("pairingCodes").withIndex("by_codeHash", (q) => q.eq("codeHash", codeHash)).unique();
+    if (!row || row.usedAt || row.expiresAt <= now || row.failedAttempts >= MAX_PAIRING_ATTEMPTS) return null;
+    if (row.codeChallenge !== verifierChallenge) {
+      await ctx.db.patch("pairingCodes", row._id, { failedAttempts: row.failedAttempts + 1 });
+      return null;
+    }
+    await ctx.db.patch("pairingCodes", row._id, { usedAt: now });
+    return { ownerId: row.ownerId, label: row.label ?? null };
+  },
+});
+
+export const cleanupPairingCodes = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const old = await ctx.db.query("pairingCodes").withIndex("by_expiry", (q) => q.lt("expiresAt", Date.now() - 3600_000)).take(500);
+    for (const r of old) await ctx.db.delete("pairingCodes", r._id);
+    return old.length;
+  },
+});

@@ -49,7 +49,7 @@ class FakeReputation:
     def __init__(self, verdict: str = "UNKNOWN", status: str = "not_configured") -> None:
         self.verdict, self.status = verdict, status
 
-    async def check(self, facts, timeout):
+    async def check(self, facts, timeout, deep=False):
         if self.status != "ok":
             return {"verdict": "UNKNOWN", "status": self.status, "sources": [], "cached": False}
         return {"verdict": self.verdict, "status": "ok", "cached": False, "checkedAt": 1, "expiresAt": 2,

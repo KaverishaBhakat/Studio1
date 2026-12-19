@@ -28,7 +28,7 @@ def _latin(text: str) -> str:
     """Characters ReportLab's core fonts cannot shape are replaced, never silently dropped."""
     if all(ord(c) < 256 for c in text):
         return text
-    return re.sub(r"[^\x00-\xff]+", "[…]", text) + " [non-Latin text omitted in PDF; see the FRAUDX app]"
+    return re.sub(r"[^\x00-\xff]+", "[…]", text) + " [non-Latin text omitted in PDF; see the NOXIS app]"
 
 
 def _p(text: str, style) -> Paragraph:
@@ -44,11 +44,11 @@ def _ts(ms: int | None) -> str:
 def build_incident_pdf(incident: dict, report: dict | None) -> bytes:
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm, bottomMargin=16 * mm,
-                            title="FRAUDX incident report", author="FRAUDX")
+                            title="NOXIS incident report", author="NOXIS")
     ss = getSampleStyleSheet()
     body, h2, small = ss["BodyText"], ss["Heading2"], ParagraphStyle("small", parent=ss["BodyText"], fontSize=8, textColor=colors.grey)
     plan = incident.get("plan") or {}
-    el = [Paragraph("FRAUDX incident report", ss["Title"]),
+    el = [Paragraph("NOXIS incident report", ss["Title"]),
           _p(f"Incident ID: {incident['_id']}   Created: {_ts(incident.get('createdAt'))}   Status: {incident.get('status')}", body),
           _p("This document is redacted. Sensitive values were removed before analysis. Links are shown in a non-clickable, defanged form.", small),
           Spacer(1, 6)]
@@ -101,7 +101,7 @@ def build_incident_pdf(incident: dict, report: dict | None) -> bytes:
 
     el.append(Paragraph("Limitations", h2))
     lims = list(dict.fromkeys((report or {}).get("limitations", []) + [
-        "FRAUDX does not file complaints or contact anyone on your behalf and cannot guarantee recovery of money.",
+        "NOXIS does not file complaints or contact anyone on your behalf and cannot guarantee recovery of money.",
         "This report is not a legal document and is not a determination of guilt of any person.",
     ]))
     el += [_p(f"- {l}", small) for l in lims[:12]]

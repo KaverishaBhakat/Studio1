@@ -51,3 +51,8 @@ yarn-error.log*
 
 # Vercel
 .vercel
+
+# E2E artifacts
+e2e/results/
+extension/dist-e2e/
+.noxis-run/

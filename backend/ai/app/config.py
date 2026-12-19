@@ -13,7 +13,7 @@ APP_VERSION = "0.1.0"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    app_name: str = "FRAUDX"
+    app_name: str = "NOXIS"
     app_env: Literal["development", "test", "production"] = "development"
     app_port: int = 8000
     log_level: str = "INFO"
@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     google_safe_browsing_api_key: str = ""
     virustotal_api_key: str = ""
     reputation_cache_ttl_seconds: int = 1800
+    # Optional second opinion used only for full investigations (never per-navigation checks).
+    reputation_secondary_provider: Literal["", "virustotal"] = ""
+    virustotal_requests_per_minute: int = 4
+    virustotal_requests_per_day: int = 500
 
     internal_signing_secret: str = Field(..., min_length=32)
     internal_request_max_age_seconds: int = 300
@@ -69,6 +73,10 @@ class Settings(BaseSettings):
             raise ValueError("REPUTATION_PROVIDER=google_safe_browsing requires GOOGLE_SAFE_BROWSING_API_KEY")
         if self.reputation_provider == "virustotal" and not self.virustotal_api_key:
             raise ValueError("REPUTATION_PROVIDER=virustotal requires VIRUSTOTAL_API_KEY")
+        if self.reputation_secondary_provider == "virustotal" and not self.virustotal_api_key:
+            raise ValueError("REPUTATION_SECONDARY_PROVIDER=virustotal requires VIRUSTOTAL_API_KEY")
+        if self.reputation_secondary_provider and self.reputation_secondary_provider == self.reputation_provider:
+            raise ValueError("REPUTATION_SECONDARY_PROVIDER must differ from REPUTATION_PROVIDER")
         if self.gemini_api_key and not self.gemini_model:
             raise ValueError("GEMINI_API_KEY is set but GEMINI_MODEL is empty")
         if self.internal_signing_secret == self.extension_token_secret:

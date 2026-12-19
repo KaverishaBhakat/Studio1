@@ -3,19 +3,23 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
-import { noxisApi } from "@/lib/api";
-import { getSession } from "@/lib/session";
+import { errorMessage, noxisApi } from "@/lib/api";
 
 export default function CampaignsPage() {
   const [campaigns, setCampaigns] = useState<Array<Record<string, unknown>>>([]);
   const [notice, setNotice] = useState("");
 
-  useEffect(() => {
-    void noxisApi
-      .listCampaigns(getSession()?.token)
-      .then((res) => setCampaigns(res.campaigns ?? []))
-      .catch(() => setNotice("Campaign intelligence unavailable (backend offline)."));
-  }, []);
+  const [loading, setLoading] = useState(true);
+  const load = () => {
+    setLoading(true);
+    setNotice("");
+    noxisApi
+      .listCampaigns()
+      .then((res) => setCampaigns(res ?? []))
+      .catch((err) => setNotice(`Campaign intelligence unavailable: ${errorMessage(err)}`))
+      .finally(() => setLoading(false));
+  };
+  useEffect(load, []);
 
   return (
     <AppShell title="NOXIS Nexus">
@@ -29,23 +33,25 @@ export default function CampaignsPage() {
         </div>
 
         {notice && (
-          <div className="nx-bento nx-bento--charcoal" style={{ borderColor: "var(--orange)" }}>
+          <div role="alert" className="nx-bento nx-bento--charcoal" style={{ borderColor: "var(--orange)", flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
             <p style={{ fontSize: 12 }}>{notice}</p>
+            <button type="button" className="nx-btn-light" onClick={load}><span>Retry</span></button>
           </div>
         )}
 
         <div className="nx-grid-12">
           {!campaigns.length ? (
             <div className="nx-bento nx-bento--white nx-col-12">
-              <p className="nx-card-p">No campaign candidates found. Seed datasets or run investigations first.</p>
+              <p className="nx-card-p">{loading ? "Loading…" : "No active campaigns. Campaigns appear when a reviewer approves linked reports (≥2 shared signals)."}</p>
             </div>
           ) : (
             campaigns.map((c, idx) => {
               const id = String(c.campaignId ?? c._id ?? idx);
               return (
                 <div key={id} className="nx-bento nx-bento--white nx-col-4">
-                  <span className="nx-tag nx-tag--light">{String(c.category ?? "CAMPAIGN")}</span>
-                  <h2 className="nx-card-h">{String(c.title ?? id)}</h2>
+                  <span className="nx-tag nx-tag--light">{Array.isArray(c.categories) ? (c.categories as string[]).join(", ") : "CAMPAIGN"}</span>
+                  <h2 className="nx-card-h">{String(c.name ?? id)}</h2>
+                  <p className="nx-card-p">{String(c.memberCount ?? 0)} linked entities{c.updatedAt ? ` · updated ${new Date(Number(c.updatedAt)).toLocaleDateString()}` : ""}</p>
                   <Link href={`/campaigns/${encodeURIComponent(id)}`} style={{ fontSize: 12, fontWeight: 600 }}>
                     Open Graph →
                   </Link>

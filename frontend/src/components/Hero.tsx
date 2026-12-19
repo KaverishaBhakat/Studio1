@@ -44,7 +44,7 @@ export default function Hero() {
           <TextReveal text="uncover malicious links and protect your digital identity." />
         </p>
 
-        <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "8px", alignItems: "flex-end" }}>
           <Link href="/extension" className="cta cta--light">
             <span className="cta__icon cta__icon--black">
               <Chevron />

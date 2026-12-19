@@ -1,31 +1,55 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Chevron, Logo } from "@/components/Icons";
 import DotMatrix from "@/components/DotMatrix";
-import { setSession } from "@/lib/session";
+import { AuthError, getAccessToken, signIn, signUp } from "@/lib/auth";
+
+function safeNext(): string {
+  if (typeof window === "undefined") return "/dashboard";
+  const next = new URLSearchParams(window.location.search).get("next") || "/dashboard";
+  // Only same-origin relative paths (prevents open redirects).
+  return next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+}
 
 export default function LoginPage() {
   const router = useRouter();
+  const [mode, setMode] = useState<"signIn" | "signUp">("signIn");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    void getAccessToken()
+      .then((t) => t && router.replace(safeNext()))
+      .catch(() => undefined);
+  }, [router]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (username.trim().length < 2 || password.length < 4) {
-      setError("Enter a valid username and password (min 4 characters).");
+    const u = username.trim();
+    if (!/^[A-Za-z0-9_.-]{3,32}$/.test(u)) {
+      setError("Username: 3–32 letters, digits, dot, dash or underscore.");
       return;
     }
-    setSession({
-      username: username.trim(),
-      language: "en",
-      privacyRedaction: true,
-    });
-    router.push("/dashboard");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
+    setBusy(true);
+    try {
+      if (mode === "signIn") await signIn(u, password);
+      else await signUp(u, password);
+      router.replace(mode === "signUp" ? "/onboarding" : safeNext());
+    } catch (err) {
+      setError(err instanceof AuthError ? err.message : "Authentication failed.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -62,12 +86,14 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <form onSubmit={(e) => void handleSubmit(e)} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <label style={{ fontSize: 11, color: "#a09fa3" }}>
             Username
             <input
               type="text"
               required
+              autoComplete="username"
+              name="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="analyst"
@@ -89,6 +115,8 @@ export default function LoginPage() {
             <input
               type="password"
               required
+              autoComplete={mode === "signIn" ? "current-password" : "new-password"}
+              name="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
@@ -106,9 +134,16 @@ export default function LoginPage() {
             />
           </label>
           {error && <p style={{ fontSize: 11.5, color: "var(--orange)" }}>{error}</p>}
-          <button type="submit" className="nx-btn-dark" style={{ width: "100%", justifyContent: "flex-start" }}>
+          <button type="submit" disabled={busy} className="nx-btn-dark" style={{ width: "100%", justifyContent: "flex-start" }}>
             <span className="nx-btn-dark__sq"><Chevron /></span>
-            <span>Enter Command Center</span>
+            <span>{busy ? "Verifying…" : mode === "signIn" ? "Enter Command Center" : "Create Account"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => { setMode(mode === "signIn" ? "signUp" : "signIn"); setError(""); }}
+            style={{ background: "none", border: "none", color: "#a09fa3", fontSize: 11.5, cursor: "pointer", textAlign: "left", fontFamily: "var(--mono)" }}
+          >
+            {mode === "signIn" ? "No account? Create one →" : "Have an account? Sign in →"}
           </button>
         </form>
       </div>

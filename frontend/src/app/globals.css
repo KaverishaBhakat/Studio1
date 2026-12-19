@@ -1123,3 +1123,145 @@ img {
   filter: grayscale(100%) contrast(1.06);
   mix-blend-mode: multiply;
 }
+
+/* ---------- FRAMELESS FULL-FLEDGED SECTION FLOWERS ---------- */
+
+.nx-flora-bg {
+  position: absolute;
+  top: 50%;
+  width: clamp(360px, 38vw, 560px);
+  height: auto;
+  transform: translateY(-50%);
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+  will-change: transform;
+}
+
+.nx-flora-bg--right {
+  right: -4%;
+}
+
+.nx-flora-bg--left {
+  left: -4%;
+}
+
+.nx-flora-bg--dark {
+  filter: grayscale(100%) invert(0.95) contrast(1.1);
+  mix-blend-mode: screen;
+  opacity: 0.78;
+}
+
+.nx-flora-bg--light {
+  filter: grayscale(100%) contrast(1.06);
+  mix-blend-mode: multiply;
+  opacity: 0.85;
+}
+
+@media (max-width: 900px) {
+  .nx-flora-bg {
+    width: 280px;
+    opacity: 0.28;
+    top: 8%;
+    transform: none;
+  }
+}
+
+/* ---------- TECHNOLOGY MARQUEE GRID (SECTION 07) ---------- */
+
+.nx-tech-marquee {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+  padding: 12px 0;
+  mask-image: linear-gradient(90deg, transparent 0%, black 12%, black 88%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 12%, black 88%, transparent 100%);
+}
+
+.nx-tech-row {
+  display: flex;
+  width: max-content;
+  gap: 14px;
+}
+
+@keyframes nxMarqueeLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes nxMarqueeRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nx-tech-row--left {
+    animation: nxMarqueeLeft 34s linear infinite;
+  }
+  .nx-tech-row--right {
+    animation: nxMarqueeRight 38s linear infinite;
+  }
+  .nx-tech-marquee:hover .nx-tech-row {
+    animation-play-state: paused;
+  }
+}
+
+.nx-tech-tile {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  border-radius: 20px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.nx-tech-tile--light {
+  border: 0;
+  padding: 14px;
+  background: #ffffff;
+  color: #111111;
+  cursor: pointer;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.nx-tech-tile--light:hover {
+  transform: translateY(-2px);
+}
+
+.nx-tech-tile--selected {
+  box-shadow: 0 0 0 2px var(--orange), 0 6px 20px rgba(240, 65, 0, 0.35);
+}
+
+.nx-tech-tile__label {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 5px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: #111111;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nx-tech-tile--spacer {
+  background: #121216;
+  border: 1px solid #1d1d24;
+}

@@ -19,6 +19,13 @@ import pytest
 
 pytestmark = pytest.mark.integration
 
+def _cli_env() -> dict:
+    """Convex CLI env: a cloud CONVEX_DEPLOYMENT (dev:...) is used as-is; otherwise the anonymous local one."""
+    if os.environ.get("CONVEX_DEPLOYMENT", "").startswith(("dev:", "prod:", "preview:")):
+        return {k: v for k, v in os.environ.items() if k != "CONVEX_AGENT_MODE"}
+    return {**os.environ, "CONVEX_AGENT_MODE": "anonymous"}
+
+
 API = os.environ.get("FRAUDX_IT_API", "http://127.0.0.1:8000")
 CONVEX = os.environ.get("FRAUDX_IT_CONVEX_URL", "http://127.0.0.1:3210")
 SITE = os.environ.get("FRAUDX_IT_SITE_URL", "http://127.0.0.1:3211")
@@ -47,7 +54,7 @@ RUN = secrets.token_hex(3)
 
 
 def convex_run(fn: str, args: dict) -> str:
-    env = {**os.environ, "CONVEX_AGENT_MODE": "anonymous"}
+    env = _cli_env()
     out = subprocess.run(["npx", "convex", "run", fn, json.dumps(args)], cwd=BACKEND_DIR, env=env, capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr[-500:]
     return out.stdout
@@ -196,21 +203,23 @@ def test_late_and_stale_writes_rejected(alice):
     assert r.json()["result"]["accepted"] is False
 
 
-def test_stale_job_recovered_with_second_attempt(alice):
-    env = {**os.environ, "CONVEX_AGENT_MODE": "anonymous"}
+def test_scan_completes_when_convex_cannot_reach_backend(alice):
+    """Cloud Convex + laptop API: Convex's dispatch fails, the API's own start runs the job once."""
+    env = _cli_env()
     subprocess.run(["npx", "convex", "env", "set", "BACKEND_URL", "http://127.0.0.1:9"], cwd=BACKEND_DIR, env=env, check=True, capture_output=True, timeout=60)
     try:
         sid = create_scan(alice, "Urgent: your account will be blocked, share OTP now", "sms")
-        time.sleep(3)
+        scan = wait_terminal(alice, sid)
+        time.sleep(2)
         events = [e["type"] for e in httpx.get(f"{API}/v1/scans/{sid}/events", headers=alice.h()).json()]
         assert "DISPATCH_FAILED" in events
     finally:
         subprocess.run(["npx", "convex", "env", "set", "BACKEND_URL", "http://127.0.0.1:8000"], cwd=BACKEND_DIR, env=env, check=True, capture_output=True, timeout=60)
+    assert scan["attempt"] == 1 and scan["status"] in ("completed", "partial")
+    # The stale-job cron must not re-run a finished scan.
     convex_run("scans:recoverStale", {"staleAfterMs": 0})
-    scan = wait_terminal(alice, sid)
-    assert scan["attempt"] == 2 and scan["status"] in ("completed", "partial")
-    events = [e["type"] for e in httpx.get(f"{API}/v1/scans/{sid}/events", headers=alice.h()).json()]
-    assert "SCAN_RETRIED" in events
+    again = httpx.get(f"{API}/v1/scans/{sid}", headers=alice.h()).json()
+    assert again["attempt"] == 1 and again["status"] == scan["status"]
 
 
 def test_url_check_and_extension_session_lifecycle(alice):
@@ -318,3 +327,61 @@ def test_rate_limit_envelope(alice):
     assert codes.count(429) >= 1
     r = httpx.post(f"{API}/v1/privacy/redact", json={"text": "hi"}, headers=h)
     assert r.status_code == 429 and r.json()["error"]["code"] == "RATE_LIMITED" and r.json()["error"]["details"]["retryAfterMs"] > 0
+
+
+# ---------------------------------------------------------------- NOXIS: extension pairing (PKCE, one-time code)
+
+def _pkce() -> tuple[str, str]:
+    import base64
+    import hashlib
+    verifier = secrets.token_urlsafe(48)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+    return verifier, challenge
+
+
+def test_extension_pairing_full_lifecycle(alice, bob):
+    verifier, challenge = _pkce()
+    r = httpx.post(f"{API}/v1/extension/pairing", json={"codeChallenge": challenge, "label": "IT browser"}, headers=alice.h())
+    assert r.status_code == 201, r.text
+    code = r.json()["pairingCode"]
+    assert len(code) == 9 and code[4] == "-"
+
+    # wrong verifier is rejected and does not reveal which part failed
+    bad = httpx.post(f"{API}/v1/extension/pair", json={"pairingCode": code, "codeVerifier": _pkce()[0]})
+    assert bad.status_code == 400 and bad.json()["error"]["code"] == "INVALID_PAIRING_CODE"
+
+    ok = httpx.post(f"{API}/v1/extension/pair", json={"pairingCode": code.lower(), "codeVerifier": verifier})
+    assert ok.status_code == 200, ok.text
+    tok = ok.json()["token"]
+    sid = ok.json()["sessionId"]
+    assert tok.startswith("fxe1.") and set(ok.json()["scopes"]) == {"url:check", "feed:read", "scan:create"}
+
+    # single use
+    again = httpx.post(f"{API}/v1/extension/pair", json={"pairingCode": code, "codeVerifier": verifier})
+    assert again.status_code == 400
+
+    eh = {"authorization": f"Bearer {tok}"}
+    assert httpx.post(f"{API}/v1/url/check", json={"url": "https://example.com/", "requestId": "pair-it-01"}, headers=eh, timeout=10).status_code == 200
+    # extension tokens cannot use dashboard-only endpoints or mint pairing codes
+    assert httpx.get(f"{API}/v1/campaigns", headers=eh).status_code == 403
+    assert httpx.post(f"{API}/v1/extension/pairing", json={"codeChallenge": challenge}, headers=eh).status_code == 403
+
+    # session is owned by alice: visible to alice, not to bob
+    mine = httpx.post(f"{CONVEX}/api/query", json={"path": "extension:mySessions", "args": {}, "format": "json"}, headers=alice.h()).json()["value"]
+    assert any(s["sessionId"] == sid for s in mine)
+    theirs = httpx.post(f"{CONVEX}/api/query", json={"path": "extension:mySessions", "args": {}, "format": "json"}, headers=bob.h()).json()["value"]
+    assert not any(s["sessionId"] == sid for s in theirs)
+    # bob cannot revoke alice's device
+    assert httpx.post(f"{API}/v1/extension/revoke", json={"sessionId": sid}, headers=bob.h()).status_code == 404
+
+    # alice revokes from the dashboard -> extension token rejected
+    assert httpx.post(f"{API}/v1/extension/revoke", json={"sessionId": sid}, headers=alice.h()).status_code == 204
+    r = httpx.post(f"{API}/v1/url/check", json={"url": "https://example.com/", "requestId": "pair-it-02"}, headers=eh, timeout=10)
+    assert r.status_code == 401 and r.json()["error"]["code"] == "SESSION_REVOKED"
+
+
+def test_pairing_rejects_unknown_and_malformed_codes():
+    v, _ = _pkce()
+    assert httpx.post(f"{API}/v1/extension/pair", json={"pairingCode": "ABCD-EFGH", "codeVerifier": v}).status_code == 400
+    assert httpx.post(f"{API}/v1/extension/pair", json={"pairingCode": "x", "codeVerifier": v}).status_code == 422
+    assert httpx.post(f"{API}/v1/extension/pairing", json={"codeChallenge": "a" * 43}).status_code == 401

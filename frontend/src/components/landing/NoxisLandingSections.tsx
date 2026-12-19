@@ -143,30 +143,187 @@ const FAQ_ITEMS = [
   },
 ];
 
-function BotanicalSpecimen({
-  src,
-  alt,
-  code,
-  tone,
-}: {
-  src: string;
-  alt: string;
-  code: string;
-  tone: "dark" | "light";
-}) {
-  return (
-    <div className={`nx-specimen ${tone === "dark" ? "nx-specimen--dark" : "nx-specimen--light"}`}>
-      <div style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span className={`nx-tag ${tone === "light" ? "nx-tag--light" : ""}`}>{code}</span>
-        <span style={{ fontSize: 10, letterSpacing: "0.14em", opacity: 0.55 }}>NOXIS // FLORA</span>
-      </div>
-      <img src={src} alt={alt} className="nx-specimen__img" />
-      <div style={{ width: "100%", fontSize: 10, letterSpacing: "0.12em", opacity: 0.5, textAlign: "right" }}>
-        MONOCHROME STUDY
-      </div>
-    </div>
-  );
+type TechLogoId =
+  | "nextjs"
+  | "react"
+  | "typescript"
+  | "tailwind"
+  | "python"
+  | "fastapi"
+  | "langgraph"
+  | "gemini"
+  | "convex"
+  | "vite"
+  | "chrome"
+  | "vercel"
+  | "render"
+  | "gsap"
+  | "safe_browsing";
+
+const TECH_LABELS: Record<TechLogoId, string> = {
+  nextjs: "Next.js",
+  react: "React.js",
+  typescript: "TypeScript",
+  tailwind: "Tailwind CSS",
+  python: "Python",
+  fastapi: "FastAPI",
+  langgraph: "LangGraph",
+  gemini: "Google Gemini",
+  convex: "Convex",
+  vite: "Vite",
+  chrome: "Chrome MV3",
+  vercel: "Vercel",
+  render: "Render",
+  gsap: "GSAP",
+  safe_browsing: "Safe Browsing",
+};
+
+function TechLogoMark({ id }: { id: TechLogoId }) {
+  switch (id) {
+    case "gsap":
+      return (
+        <img
+          src="/images/tech/gsap.png"
+          alt="GSAP"
+          width={62}
+          height={62}
+          style={{ width: 62, height: 62, objectFit: "contain", borderRadius: 12 }}
+        />
+      );
+    case "chrome":
+      return (
+        <img
+          src="/images/tech/chrome.png"
+          alt="Chrome MV3"
+          width={60}
+          height={60}
+          style={{ width: 60, height: 60, objectFit: "contain" }}
+        />
+      );
+    case "safe_browsing":
+      return (
+        <img
+          src="/images/tech/safe-browsing.png"
+          alt="Safe Browsing"
+          width={60}
+          height={60}
+          style={{ width: 60, height: 60, objectFit: "contain" }}
+        />
+      );
+    case "nextjs":
+      return (
+        <svg viewBox="0 0 36 36" width="58" height="58" aria-label="Next.js">
+          <circle cx="18" cy="18" r="15" fill="#000" />
+          <path d="M13 24V12l13 15.5" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+          <path d="M23 12v8" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      );
+    case "react":
+      return (
+        <svg viewBox="0 0 36 36" width="60" height="60" fill="none" aria-label="React.js">
+          <circle cx="18" cy="18" r="2.8" fill="#087ea4" />
+          <ellipse cx="18" cy="18" rx="14" ry="5.5" stroke="#087ea4" strokeWidth="1.9" />
+          <ellipse cx="18" cy="18" rx="14" ry="5.5" stroke="#087ea4" strokeWidth="1.9" transform="rotate(60 18 18)" />
+          <ellipse cx="18" cy="18" rx="14" ry="5.5" stroke="#087ea4" strokeWidth="1.9" transform="rotate(120 18 18)" />
+        </svg>
+      );
+    case "typescript":
+      return (
+        <svg viewBox="0 0 36 36" width="58" height="58" aria-label="TypeScript">
+          <rect x="3" y="3" width="30" height="30" rx="5" fill="#3178c6" />
+          <text x="19" y="26" textAnchor="middle" fill="#fff" fontSize="14" fontWeight="700" fontFamily="sans-serif">
+            TS
+          </text>
+        </svg>
+      );
+    case "tailwind":
+      return (
+        <svg viewBox="0 0 36 36" width="60" height="60" aria-label="Tailwind CSS">
+          <path
+            d="M18 10c-4 0-6.5 2-7.5 6 1.5-2 3.2-2.8 5.2-2.3 1.2.3 2 1.1 2.9 2 1.5 1.5 3.2 3.3 6.9 3.3 4 0 6.5-2 7.5-6-1.5 2-3.2 2.8-5.2 2.3-1.2-.3-2-1.1-2.9-2C23.4 11.8 21.7 10 18 10Zm-7.5 9c-4 0-6.5 2-7.5 6 1.5-2 3.2-2.8 5.2-2.3 1.2.3 2 1.1 2.9 2 1.5 1.5 3.2 3.3 6.9 3.3 4 0 6.5-2 7.5-6-1.5 2-3.2 2.8-5.2 2.3-1.2-.3-2-1.1-2.9-2-1.5-1.5-3.2-3.3-6.9-3.3Z"
+            fill="#06b6d4"
+          />
+        </svg>
+      );
+    case "python":
+      return (
+        <svg viewBox="0 0 36 36" width="58" height="58" aria-label="Python">
+          <path d="M18 4c-6 0-5.6 2.6-5.6 2.6v2.8h5.8v1H10s-4-.4-4 5.7 3.5 5.9 3.5 5.9h2.1v-2.9s-.1-3.5 3.4-3.5h5.7s3.2.1 3.2-3.1V7.2S24.5 4 18 4Z" fill="#3776ab" />
+          <path d="M18 32c6 0 5.6-2.6 5.6-2.6v-2.8h-5.8v-1h8.2s4 .4 4-5.7-3.5-5.9-3.5-5.9h-2.1v2.9s.1 3.5-3.4 3.5h-5.7s-3.2-.1-3.2 3.1v5.3S11.5 32 18 32Z" fill="#ffd43b" />
+        </svg>
+      );
+    case "fastapi":
+      return (
+        <svg viewBox="0 0 36 36" width="58" height="58" aria-label="FastAPI">
+          <circle cx="18" cy="18" r="14" fill="#009688" />
+          <path d="M19.5 8 11 20h6.5l-1 8L25 16h-6.5l1-8Z" fill="#fff" />
+        </svg>
+      );
+    case "langgraph":
+      return (
+        <svg viewBox="0 0 36 36" width="58" height="58" fill="none" aria-label="LangGraph">
+          <circle cx="10" cy="11" r="3.5" fill="#111" />
+          <circle cx="26" cy="11" r="3.5" fill="#f04100" />
+          <circle cx="18" cy="26" r="3.5" fill="#111" />
+          <path d="M13 12.5 23 12.5M11.5 14 16.5 23M24.5 14 19.5 23" stroke="#111" strokeWidth="2.2" />
+        </svg>
+      );
+    case "gemini":
+      return (
+        <svg viewBox="0 0 36 36" width="58" height="58" aria-label="Google Gemini">
+          <path
+            d="M18 3c1 8.5 6.5 14 15 15-8.5 1-14 6.5-15 15-1-8.5-6.5-14-15-15 8.5-1 14-6.5 15-15Z"
+            fill="#4e79f5"
+          />
+        </svg>
+      );
+    case "convex":
+      return (
+        <svg viewBox="0 0 36 36" width="58" height="58" aria-label="Convex">
+          <polygon points="18,4 30,11 30,25 18,32 6,25 6,11" fill="none" stroke="#f04100" strokeWidth="2.8" />
+          <circle cx="18" cy="18" r="4.8" fill="#111" />
+        </svg>
+      );
+    case "vite":
+      return (
+        <svg viewBox="0 0 36 36" width="58" height="58" aria-label="Vite">
+          <path d="M31 8 18.8 30a1 1 0 0 1-1.7 0L5 8l13 2.6L31 8Z" fill="#646cff" />
+          <path d="M24.5 5 15 7l-1.5 11.5 4.2-1-1 7.5 8.8-12.5-4.3 1L24.5 5Z" fill="#ffd62e" />
+        </svg>
+      );
+    case "vercel":
+      return (
+        <svg viewBox="0 0 36 36" width="54" height="54" aria-label="Vercel">
+          <polygon points="18,6 32,29 4,29" fill="#000" />
+        </svg>
+      );
+    case "render":
+      return (
+        <svg viewBox="0 0 36 36" width="54" height="54" aria-label="Render">
+          <path d="M8 28V16a10 10 0 1 1 10 10H8Z" fill="#000" />
+        </svg>
+      );
+  }
 }
+
+const TECH_ROWS: Array<{ dir: "left" | "right"; items: Array<TechLogoId | null> }> = [
+  {
+    dir: "left",
+    items: ["typescript", "nextjs", null, "react", "tailwind", null, "gemini", "langgraph", "python", "fastapi", null, "convex"],
+  },
+  {
+    dir: "right",
+    items: [null, "safe_browsing", "react", "tailwind", "convex", null, "vite", "chrome", null, "gsap", "vercel", "render"],
+  },
+  {
+    dir: "left",
+    items: ["python", "convex", null, "gemini", "nextjs", null, "typescript", "fastapi", "safe_browsing", "chrome", null, "vite"],
+  },
+  {
+    dir: "right",
+    items: ["typescript", "langgraph", "vite", "vercel", null, "gsap", "render", null, "gemini", "python", "react", null],
+  },
+];
 
 export default function NoxisLandingSections() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -179,6 +336,7 @@ export default function NoxisLandingSections() {
     "My OTP is 482910 and API key is sk_live_example_9912 for account verification."
   );
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [selectedTech, setSelectedTech] = useState<TechLogoId | null>(null);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -233,18 +391,18 @@ export default function NoxisLandingSections() {
         card.addEventListener("mouseleave", onLeave);
       });
 
-      // Gentle bidirectional scroll parallax on botanical specimen art
-      const specimens = gsap.utils.toArray<HTMLElement>(".nx-specimen__img", root);
-      specimens.forEach((img) => {
+      // Gentle bidirectional scroll parallax on full-fledged section flowers
+      const flowers = gsap.utils.toArray<HTMLElement>(".nx-flora-bg", root);
+      flowers.forEach((img) => {
         gsap.fromTo(
           img,
-          { y: 20, rotate: -2 },
+          { yPercent: -42, rotate: -3 },
           {
-            y: -20,
-            rotate: 2,
+            yPercent: -58,
+            rotate: 3,
             ease: "none",
             scrollTrigger: {
-              trigger: img,
+              trigger: img.parentElement,
               start: "top bottom",
               end: "bottom top",
               scrub: true,
@@ -272,16 +430,22 @@ export default function NoxisLandingSections() {
 
   return (
     <div ref={rootRef}>
-      {/* 01 / THE UNKNOWN — Left: Cards, Right: Ink Poppy */}
+      {/* 01 / THE UNKNOWN — Left: Cards, Right: Full-fledged Ink Poppy */}
       <section className="nx-section-dark" id="unknown">
-        <div className="nx-wrap">
+        <img
+          src="/images/NOXIS-botanical-assets/ink-poppy.png"
+          alt=""
+          aria-hidden="true"
+          className="nx-flora-bg nx-flora-bg--right nx-flora-bg--dark"
+        />
+        <div className="nx-wrap" style={{ position: "relative", zIndex: 1 }}>
           <p className="nx-eyebrow">01 / THE UNKNOWN</p>
           <DotMatrix as="h2" wrap text="Not everything is what it seems." className="nx-heading-dots" />
           <p className="nx-lead">
             Deception hides in everyday messages, links, and payment requests. NOXIS surfaces the evidence first.
           </p>
 
-          <div className="nx-grid-12" style={{ alignItems: "stretch" }}>
+          <div className="nx-grid-12">
             <div className="nx-col-7">
               <div className="nx-grid-12">
                 <div className="nx-bento nx-bento--dark nx-bento--has-glitter nx-col-6">
@@ -310,37 +474,27 @@ export default function NoxisLandingSections() {
                 </div>
               </div>
             </div>
-
-            <div className="nx-col-5" style={{ display: "flex" }}>
-              <BotanicalSpecimen
-                src="/images/NOXIS-botanical-assets/ink-poppy.png"
-                alt="Monochrome ink poppy illustration"
-                code="SPECIMEN 01 // INK POPPY"
-                tone="dark"
-              />
-            </div>
           </div>
         </div>
       </section>
 
-      {/* 02 / THE NOXIS ECOSYSTEM — Left: Lotus Bloom, Right: Cards */}
+      {/* 02 / THE NOXIS ECOSYSTEM — Left: Full-fledged Lotus Bloom, Right: Cards */}
       <section className="nx-section-light" id="ecosystem">
-        <div className="nx-wrap">
+        <img
+          src="/images/NOXIS-botanical-assets/lotus-bloom.png"
+          alt=""
+          aria-hidden="true"
+          className="nx-flora-bg nx-flora-bg--left nx-flora-bg--light"
+        />
+        <div className="nx-wrap" style={{ position: "relative", zIndex: 1 }}>
           <p className="nx-eyebrow nx-eyebrow--light">02 / THE NOXIS ECOSYSTEM</p>
           <DotMatrix as="h2" wrap text="One system. Multiple layers of defense." className="nx-heading-dots" />
           <p className="nx-lead nx-lead--light">
             Six tightly integrated modules sharing one monochromatic intelligence architecture.
           </p>
 
-          <div className="nx-grid-12" style={{ alignItems: "stretch" }}>
-            <div className="nx-col-4" style={{ display: "flex" }}>
-              <BotanicalSpecimen
-                src="/images/NOXIS-botanical-assets/lotus-bloom.png"
-                alt="Monochrome lotus bloom illustration"
-                code="SPECIMEN 02 // LOTUS BLOOM"
-                tone="light"
-              />
-            </div>
+          <div className="nx-grid-12">
+            <div className="nx-col-4" />
             <div className="nx-col-8">
               <div className="nx-grid-12">
                 <div className="nx-bento nx-bento--dark nx-bento--has-glitter nx-col-6">
@@ -380,7 +534,7 @@ export default function NoxisLandingSections() {
                 </div>
 
                 <div className="nx-bento nx-bento--tile nx-col-4">
-                  <span className="nx-tag nx-tag--light">VEIL & RECOVERY</span>
+                  <span className="nx-tag nx-tag--light">VEIL &amp; RECOVERY</span>
                   <h3 className="nx-card-h">Secrets stay yours.</h3>
                   <div style={{ display: "flex", gap: 12, fontSize: 12, fontWeight: 600 }}>
                     <Link href="/privacy">Veil →</Link>
@@ -393,12 +547,18 @@ export default function NoxisLandingSections() {
         </div>
       </section>
 
-      {/* 03 / BEYOND THE SURFACE — Left: Cards, Right: Ginkgo Leaves */}
+      {/* 03 / BEYOND THE SURFACE — Left: Cards, Right: Full-fledged Ginkgo Leaves */}
       <section className="nx-section-dark">
-        <div className="nx-wrap">
+        <img
+          src="/images/NOXIS-botanical-assets/ginkgo-leaves.png"
+          alt=""
+          aria-hidden="true"
+          className="nx-flora-bg nx-flora-bg--right nx-flora-bg--dark"
+        />
+        <div className="nx-wrap" style={{ position: "relative", zIndex: 1 }}>
           <p className="nx-eyebrow">03 / BEYOND THE SURFACE</p>
           <DotMatrix as="h2" wrap text="Look deeper. Understand more." className="nx-heading-dots" />
-          <div className="nx-grid-12" style={{ alignItems: "stretch" }}>
+          <div className="nx-grid-12">
             <div className="nx-col-8">
               <div className="nx-grid-12">
                 {[
@@ -415,14 +575,6 @@ export default function NoxisLandingSections() {
                   </div>
                 ))}
               </div>
-            </div>
-            <div className="nx-col-4" style={{ display: "flex" }}>
-              <BotanicalSpecimen
-                src="/images/NOXIS-botanical-assets/ginkgo-leaves.png"
-                alt="Monochrome ginkgo leaves illustration"
-                code="SPECIMEN 03 // GINKGO LEAVES"
-                tone="dark"
-              />
             </div>
           </div>
         </div>
@@ -513,24 +665,23 @@ export default function NoxisLandingSections() {
         </div>
       </section>
 
-      {/* 05 / THE INTELLIGENCE ENGINE — Left: Eucalyptus Branch, Right: LangGraph Nodes */}
+      {/* 05 / THE INTELLIGENCE ENGINE — Left: Full-fledged Eucalyptus Branch, Right: LangGraph Nodes */}
       <section className="nx-section-dark">
-        <div className="nx-wrap">
+        <img
+          src="/images/NOXIS-botanical-assets/eucalyptus-branch.png"
+          alt=""
+          aria-hidden="true"
+          className="nx-flora-bg nx-flora-bg--left nx-flora-bg--dark"
+        />
+        <div className="nx-wrap" style={{ position: "relative", zIndex: 1 }}>
           <p className="nx-eyebrow">05 / THE INTELLIGENCE ENGINE</p>
           <DotMatrix as="h2" wrap text="Not one model. An orchestrated system." className="nx-heading-dots" />
           <p className="nx-lead">
             Mirrors the actual LangGraph execution pipeline in <code>backend/ai/app/graph/workflow.py</code>.
           </p>
 
-          <div className="nx-grid-12" style={{ alignItems: "stretch" }}>
-            <div className="nx-col-4" style={{ display: "flex" }}>
-              <BotanicalSpecimen
-                src="/images/NOXIS-botanical-assets/eucalyptus-branch.png"
-                alt="Monochrome eucalyptus branch illustration"
-                code="SPECIMEN 04 // EUCALYPTUS"
-                tone="dark"
-              />
-            </div>
+          <div className="nx-grid-12">
+            <div className="nx-col-4" />
             <div className="nx-col-8">
               <div className="nx-grid-12">
                 {[
@@ -561,9 +712,15 @@ export default function NoxisLandingSections() {
         </div>
       </section>
 
-      {/* 06 / PROACTIVE DEFENSE (NOXIS SHIELD) — Left: Shield Mockup, Right: Wildflower Branch */}
+      {/* 06 / PROACTIVE DEFENSE (NOXIS SHIELD) — Left: Shield Mockup, Right: Full-fledged Wildflower Branch */}
       <section className="nx-section-light" id="protection">
-        <div className="nx-wrap">
+        <img
+          src="/images/NOXIS-botanical-assets/wildflower-branch.png"
+          alt=""
+          aria-hidden="true"
+          className="nx-flora-bg nx-flora-bg--right nx-flora-bg--light"
+        />
+        <div className="nx-wrap" style={{ position: "relative", zIndex: 1 }}>
           <p className="nx-eyebrow nx-eyebrow--light">06 / PROACTIVE DEFENSE</p>
           <DotMatrix as="h2" wrap text="Security that follows you." className="nx-heading-dots" />
           <p className="nx-lead nx-lead--light">
@@ -571,8 +728,8 @@ export default function NoxisLandingSections() {
             destinations via Chrome DNR, inspect supported suspicious links, and control trust locally.
           </p>
 
-          <div className="nx-grid-12" style={{ alignItems: "stretch" }}>
-            <div className="nx-col-6" style={{ display: "flex" }}>
+          <div className="nx-grid-12">
+            <div className="nx-col-6">
               <div className="nx-bento nx-bento--dark nx-bento--has-glitter" style={{ width: "100%" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -602,41 +759,89 @@ export default function NoxisLandingSections() {
                 <DitherCanvas mode="dissolve" className="nx-bento__glitter" columns={46} />
               </div>
             </div>
-            <div className="nx-col-6" style={{ display: "flex" }}>
-              <BotanicalSpecimen
-                src="/images/NOXIS-botanical-assets/wildflower-branch.png"
-                alt="Monochrome wildflower branch illustration"
-                code="SPECIMEN 05 // WILDFLOWER"
-                tone="light"
-              />
-            </div>
           </div>
         </div>
       </section>
 
-      {/* 07 / ENGINEERED DIFFERENTLY */}
+      {/* 07 / ENGINEERED DIFFERENTLY — Animated 4-row Technology Logo Marquee */}
       <section className="nx-section-dark" id="technology">
         <div className="nx-wrap">
-          <p className="nx-eyebrow">07 / ENGINEERED DIFFERENTLY</p>
-          <DotMatrix as="h2" wrap text="Intelligence by design. Trust by architecture." className="nx-heading-dots" />
-          <div className="nx-grid-12">
-            {[
-              { tag: "01 / AGENTIC", name: "Google Gemini + LangGraph", desc: "Multimodal understanding and parallel specialized agent orchestration." },
-              { tag: "02 / MEMORY", name: "Convex + Vector Search", desc: "Reactive investigation state and Gemini Embeddings for scam-pattern retrieval." },
-              { tag: "03 / BACKEND", name: "Python + FastAPI + Pydantic", desc: "Validated APIs, structured evidence packets, and deterministic risk policies." },
-              { tag: "04 / BROWSER", name: "Chrome MV3 + DNR + Vite", desc: "Local Declarative Net Request blocking and offline protection controls." },
-              { tag: "05 / REPUTATION", name: "Safe Browsing & Threat Feed", desc: "Configured external reputation checks and reviewed indicator feeds." },
-              { tag: "06 / EXPERIENCE", name: "Next.js + React + TypeScript", desc: "Unified monochromatic brutalist interface across web and extension." },
-              { tag: "07 / GRAPHS", name: "Interactive SVG & Evidence", desc: "Campaign relationship visualization and explainable score breakdowns." },
-              { tag: "08 / PRIVACY", name: "NOXIS Veil + HMAC + Scoped Tokens", desc: "Local input redaction, signed internal callbacks, and ephemeral device sessions." },
-              { tag: "09 / INFRASTRUCTURE", name: "Vercel + Render + Convex (Planned)", desc: "Separated frontend, FastAPI worker, and Convex reactive datastore." },
-            ].map((b) => (
-              <div key={b.tag} className="nx-bento nx-bento--charcoal nx-col-4">
-                <span className="nx-tag">{b.tag}</span>
-                <h3 className="nx-card-h">{b.name}</h3>
-                <p className="nx-card-p">{b.desc}</p>
+          <div style={{ textAlign: "center", maxWidth: 780, margin: "0 auto 40px" }}>
+            <p className="nx-eyebrow" style={{ marginBottom: 10 }}>07 / WORKS WITH YOUR STACK</p>
+            <h2 className="nx-h2" style={{ marginBottom: 8 }}>
+              Intelligence by design.{" "}
+              <span style={{ color: "var(--muted)" }}>
+                Plug NOXIS into the stack already powering your defense. Every verdict comes back explained, with evidence.
+              </span>
+            </h2>
+          </div>
+
+          <div className="nx-tech-marquee">
+            {TECH_ROWS.map((row, rIdx) => (
+              <div
+                key={rIdx}
+                className={`nx-tech-row ${row.dir === "left" ? "nx-tech-row--left" : "nx-tech-row--right"}`}
+              >
+                {[...row.items, ...row.items].map((item, tIdx) => {
+                  if (!item) {
+                    return (
+                      <div
+                        key={`${rIdx}-${tIdx}`}
+                        className="nx-tech-tile nx-tech-tile--spacer"
+                        aria-hidden="true"
+                      />
+                    );
+                  }
+                  const isSelected = selectedTech === item;
+                  return (
+                    <button
+                      key={`${rIdx}-${tIdx}`}
+                      type="button"
+                      onClick={() => setSelectedTech(isSelected ? null : item)}
+                      aria-label={TECH_LABELS[item]}
+                      className={`nx-tech-tile nx-tech-tile--light ${isSelected ? "nx-tech-tile--selected" : ""}`}
+                    >
+                      <TechLogoMark id={item} />
+                      {isSelected && (
+                        <span className="nx-tech-tile__label">{TECH_LABELS[item]}</span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             ))}
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "center", marginTop: 36 }}>
+            <Link
+              href="/intelligence"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "10px 16px 10px 22px",
+                borderRadius: 9999,
+                background: "#ffffff",
+                color: "#000000",
+                fontSize: 13,
+                fontWeight: 600,
+              }}
+            >
+              <span>Explore NOXIS Intel</span>
+              <span
+                style={{
+                  display: "grid",
+                  placeItems: "center",
+                  width: 26,
+                  height: 26,
+                  borderRadius: 9999,
+                  background: "#000000",
+                  color: "#ffffff",
+                }}
+              >
+                <Chevron />
+              </span>
+            </Link>
           </div>
         </div>
       </section>
@@ -706,21 +911,20 @@ export default function NoxisLandingSections() {
         </div>
       </section>
 
-      {/* 09 / PRIVACY BY DESIGN (NOXIS VEIL) — Left: Cosmos Blossoms, Right: Veil Demo */}
+      {/* 09 / PRIVACY BY DESIGN (NOXIS VEIL) — Left: Full-fledged Cosmos Blossoms, Right: Veil Demo */}
       <section className="nx-section-dark">
-        <div className="nx-wrap">
+        <img
+          src="/images/NOXIS-botanical-assets/cosmos-blossoms.png"
+          alt=""
+          aria-hidden="true"
+          className="nx-flora-bg nx-flora-bg--left nx-flora-bg--dark"
+        />
+        <div className="nx-wrap" style={{ position: "relative", zIndex: 1 }}>
           <p className="nx-eyebrow">09 / PRIVACY BY DESIGN</p>
           <DotMatrix as="h2" wrap text="Protection should never cost you your privacy." className="nx-heading-dots" />
 
-          <div className="nx-grid-12" style={{ alignItems: "stretch" }}>
-            <div className="nx-col-4" style={{ display: "flex" }}>
-              <BotanicalSpecimen
-                src="/images/NOXIS-botanical-assets/cosmos-blossoms.png"
-                alt="Monochrome cosmos blossoms illustration"
-                code="SPECIMEN 06 // COSMOS"
-                tone="dark"
-              />
-            </div>
+          <div className="nx-grid-12">
+            <div className="nx-col-4" />
             <div className="nx-col-8">
               <div className="nx-grid-12">
                 <div className="nx-bento nx-bento--charcoal nx-col-12">

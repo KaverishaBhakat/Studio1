@@ -1,21 +1,13 @@
-import {
-  DEFAULT_FEED_DOMAINS,
-  DEFAULT_SETTINGS,
-  ExtensionSettings,
-  ExtensionState,
-  ProtectionMode,
-  ReputationEntry,
-} from "./types";
+/** Extension-page helpers. All state lives in the background service worker. */
 
-const hasChromeRuntime =
-  typeof chrome !== "undefined" && Boolean(chrome.runtime?.sendMessage);
+const hasChromeRuntime = typeof chrome !== "undefined" && Boolean(chrome.runtime?.sendMessage);
 
-export async function sendBgMessage<T = unknown>(
-  type: string,
-  payload?: Record<string, unknown>
-): Promise<T> {
+export class ExtensionContextError extends Error {}
+
+export async function sendBgMessage<T = unknown>(type: string, payload?: Record<string, unknown>): Promise<T> {
   if (!hasChromeRuntime) {
-    return fallbackMock<T>(type, payload);
+    // No fake data outside the extension: pages must be opened from the installed extension.
+    throw new ExtensionContextError("Open this page from the installed NOXIS Shield extension.");
   }
   return new Promise((resolve, reject) => {
     chrome.runtime.sendMessage({ type, ...payload }, (response) => {
@@ -24,31 +16,29 @@ export async function sendBgMessage<T = unknown>(
         reject(new Error(err.message));
         return;
       }
+      if (response && typeof response === "object" && "error" in response && Object.keys(response).length === 1) {
+        reject(new Error(String((response as { error: unknown }).error)));
+        return;
+      }
       resolve(response as T);
     });
   });
 }
 
-export async function getActiveTabInfo(): Promise<{
-  url: string;
-  domain: string;
-  tabId?: number;
-}> {
+export async function getActiveTabInfo(): Promise<{ url: string; domain: string; tabId?: number }> {
   if (typeof chrome !== "undefined" && chrome.tabs?.query) {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const url = tab?.url ?? "";
     return { url, domain: extractDomain(url), tabId: tab?.id };
   }
-  return { url: "https://example.test", domain: "example.test" };
+  return { url: "", domain: "" };
 }
 
 export function extractDomain(rawUrl: string): string {
   try {
     const u = new URL(rawUrl);
-    if (u.protocol === "chrome:" || u.protocol === "chrome-extension:") {
-      return "extension.internal";
-    }
-    return u.hostname.toLowerCase();
+    if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+    return u.hostname.toLowerCase().replace(/^www\./, "");
   } catch {
     return "";
   }
@@ -62,89 +52,24 @@ export function openExtensionPage(page: string): void {
   window.open(page, "_blank", "noopener,noreferrer");
 }
 
+export function openUrl(url: string): void {
+  if (typeof chrome !== "undefined" && chrome.tabs?.create) {
+    void chrome.tabs.create({ url });
+    return;
+  }
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
 export function formatTime(isoOrMs: string | number): string {
   const d = new Date(isoOrMs);
   return d.toTimeString().slice(0, 8);
 }
 
-// Local preview fallback when opened outside Chrome extension context (e.g. Vite preview)
-const MOCK_STATE: ExtensionState = {
-  settings: DEFAULT_SETTINGS,
-  blocklist: ["phishing-demo.test"],
-  feedDomains: DEFAULT_FEED_DOMAINS,
-  history: [
-    {
-      id: "evt-1",
-      type: "BLOCKED",
-      domain: "phishing-demo.test",
-      url: "https://phishing-demo.test/login",
-      timestamp: new Date(Date.now() - 1000 * 60 * 14).toISOString(),
-      verdict: "blocked",
-      source: "DNR Blocklist",
-      reason: "Matched local DNR blocking rule.",
-      riskScore: 96,
-    },
-    {
-      id: "evt-2",
-      type: "WARNING",
-      domain: "suspicious-redirect.test",
-      url: "https://suspicious-redirect.test/verify",
-      timestamp: new Date(Date.now() - 1000 * 60 * 4).toISOString(),
-      verdict: "suspicious",
-      source: "Heuristic + Cache",
-      reason: "Credential-harvesting keywords and lookalike path.",
-      riskScore: 68,
-    },
-  ],
-  reputationCache: {},
-  account: { connected: false },
-  backendOnline: false,
-  lastFeedSync: Date.now(),
-};
-
-function fallbackMock<T>(type: string, payload?: Record<string, unknown>): T {
-  if (type === "GET_STATE") return structuredClone(MOCK_STATE) as T;
-  if (type === "SET_MODE" && payload?.mode) {
-    MOCK_STATE.settings.mode = payload.mode as ProtectionMode;
-    return structuredClone(MOCK_STATE) as T;
-  }
-  if (type === "TOGGLE_PROTECTION") {
-    MOCK_STATE.settings.protectionEnabled = !MOCK_STATE.settings.protectionEnabled;
-    return structuredClone(MOCK_STATE) as T;
-  }
-  if (type === "UPDATE_SETTINGS" && payload?.patch) {
-    MOCK_STATE.settings = {
-      ...MOCK_STATE.settings,
-      ...(payload.patch as Partial<ExtensionSettings>),
-    };
-    return structuredClone(MOCK_STATE) as T;
-  }
-  if (type === "SCAN_URL") {
-    const raw = String(payload?.url ?? "");
-    const domain = extractDomain(raw) || raw;
-    const isSuspicious =
-      domain.includes("phish") ||
-      domain.includes("verify") ||
-      domain.includes("login") ||
-      domain.includes("suspicious");
-    const entry: ReputationEntry = {
-      domain,
-      verdict: MOCK_STATE.blocklist.includes(domain)
-        ? "blocked"
-        : isSuspicious
-          ? "suspicious"
-          : "safe",
-      source: "Offline Heuristic Engine",
-      reason: isSuspicious
-        ? "Detected high-risk lure tokens in URL structure."
-        : "No local threat indicators matched.",
-      checkedAt: Date.now(),
-      riskScore: isSuspicious ? 72 : 12,
-      evidence: isSuspicious
-        ? ["URL contains credential-harvesting lure token", "Unverified domain in offline cache"]
-        : ["No DNR blocklist match", "No suspicious lexical indicators"],
-    };
-    return entry as T;
-  }
-  return structuredClone(MOCK_STATE) as T;
+export function formatAgo(ms?: number): string {
+  if (!ms) return "never";
+  const s = Math.round((Date.now() - ms) / 1000);
+  if (s < 60) return `${s}s ago`;
+  if (s < 3600) return `${Math.round(s / 60)}m ago`;
+  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
+  return new Date(ms).toLocaleDateString();
 }

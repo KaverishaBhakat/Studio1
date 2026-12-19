@@ -14,6 +14,9 @@ from app.services.language import detect_language
 from app.services.qr_decoder import decode_qr
 from app.services.url_analysis import redact_query
 from app.utils.errors import AppError
+import logging
+
+log = logging.getLogger("fraudx.scans")
 
 router = APIRouter(prefix="/v1/scans", tags=["investigations"])
 
@@ -96,7 +99,27 @@ async def create_scan(request: Request, principal: Principal = Depends(current_p
         args["qr"] = {**qr, "image": image_info}
     # Not retried: creation is not idempotent.
     scan_id = await convex.call("scans.createForUser", args, retries=0)
+    await _start_locally(request, scan_id)
     return ScanCreated(scanId=scan_id, status="queued", privacy=args["privacy"], qr=args.get("qr"))
+
+
+async def _start_locally(request: Request, scan_id: str) -> None:
+    """Start the job in this process as well as via Convex's signed dispatch.
+
+    Convex dispatches every new scan to BACKEND_URL/internal/jobs. When Convex runs in
+    the cloud and this API runs on a laptop, that callback cannot reach us, so the API
+    also starts the job itself. The runner dedupes on (scanId, attempt), so whichever
+    arrives second is a no-op. Failure here is non-fatal: Convex dispatch and the
+    stale-job cron remain the fallback.
+    """
+    from app.api.internal import Job  # local import avoids a cycle at module load
+
+    try:
+        payload = await request.app.state.convex.call("scans.jobPayload", {"scanId": scan_id})
+        if payload and payload.get("status") == "queued":
+            request.app.state.runner.accept(Job.model_validate(payload).model_dump())
+    except Exception as e:  # noqa: BLE001 - fallback path, never fail scan creation
+        log.warning("local job start skipped for %s: %s", scan_id, type(e).__name__)
 
 
 @router.get("")

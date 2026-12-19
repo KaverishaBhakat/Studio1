@@ -35,8 +35,10 @@ export const updateForUser = internalMutation({
     plan: v.optional(v.any()),
     status: v.optional(v.union(v.literal("open"), v.literal("resolved"))),
     language: v.optional(v.string()),
+    completedSteps: v.optional(v.array(v.string())),
   },
   handler: async (ctx, { userId, incidentId, timeline, ...rest }) => {
+    if (rest.completedSteps) rest.completedSteps = [...new Set(rest.completedSteps)].slice(0, 100).map((k) => k.slice(0, 120));
     assertOwner(await ctx.db.get("incidents", incidentId), userId);
     const patch = Object.fromEntries(Object.entries(rest).filter(([, val]) => val !== undefined));
     await ctx.db.patch("incidents", incidentId, { ...patch, ...(timeline ? { timeline: clampTimeline(timeline) } : {}), updatedAt: Date.now() });
