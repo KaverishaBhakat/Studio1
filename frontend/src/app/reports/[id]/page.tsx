@@ -6,6 +6,7 @@ import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import { Chevron } from "@/components/Icons";
 import { errorMessage, noxisApi, TrustReport } from "@/lib/api";
+import SiteInspectionPanel from "@/components/SiteInspectionPanel";
 
 function actionText(a: TrustReport["recommendedActions"] extends (infer T)[] | undefined ? T : never): string {
   if (typeof a === "string") return a;
@@ -99,6 +100,8 @@ export default function TrustReportPage() {
 
         {report && (
           <>
+            {report.siteInspection && <SiteInspectionPanel data={report.siteInspection} />}
+
             <div className="nx-grid-12">
               <div className="nx-bento nx-bento--white nx-col-6">
                 <span className="nx-tag nx-tag--light">SCORE CONTRIBUTIONS · POLICY {risk?.policyVersion}</span>

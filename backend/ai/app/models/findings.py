@@ -8,7 +8,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 EvidenceGroup = Literal[
-    "url_reputation", "identity", "social_engineering", "financial", "scam_patterns", "privacy", "informational"
+    "url_reputation", "identity", "site_content", "social_engineering", "financial", "scam_patterns", "privacy", "informational"
 ]
 Verification = Literal["observed", "verified", "unknown"]
 Origin = Literal["deterministic", "ai", "provider", "retrieval"]

@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     backend_url: str = "http://localhost:8000"
     allowed_origins: str = ""
 
-    risk_policy_version: str = "1.0"
+    risk_policy_version: str = "1.1"
     min_evidence_coverage: float = 0.5
 
     rag_top_k: int = 8

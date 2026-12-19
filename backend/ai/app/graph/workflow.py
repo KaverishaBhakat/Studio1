@@ -18,6 +18,7 @@ from app.agents.financial import financial_agent
 from app.agents.privacy import privacy_agent
 from app.agents.reputation import reputation_agent
 from app.agents.retrieval import retrieval_agent
+from app.agents.site_inspection import site_inspection_agent
 from app.agents.social_engineering import social_engineering_agent
 from app.agents.synthesis import deterministic_category, synthesis_agent, template_summary
 from app.graph.routing import applicable_groups, plan_route
@@ -33,6 +34,7 @@ AGENTS = {
     "financial": financial_agent,
     "domain_identity": domain_identity_agent,
     "reputation": reputation_agent,
+    "site_inspection": site_inspection_agent,
     "privacy_guardian": privacy_agent,
     "retrieval": retrieval_agent,
 }
@@ -185,6 +187,13 @@ async def finalize(state: InvestigationState, config) -> dict:
             # The agent ran on deterministic rules because Gemini failed (e.g. quota). Say so.
             reason = r.error.split(":", 1)[1] if ":" in r.error else "unknown"
             limitations.append(f"AI analysis was unavailable in the {r.agent.replace('_', ' ')} agent ({reason}); its findings come from deterministic rules only.")
+    site = _result(state, "site_inspection")
+    site_report = site.data.get("report") if site else None
+    if site_report:
+        for lim in site_report.get("limitations", []):
+            limitations.append(f"Site inspection: {lim}")
+    elif site and site.state == "error":
+        pass  # reported by the generic agent-error limitation above
     if rep and rep.data.get("providerStatus") and "ok" not in rep.data["providerStatus"]:
         limitations.append("No external reputation verdict was available; the URL was assessed from its structure only. A missing listing never means a site is safe.")
     if not deps.gemini.enabled:
@@ -214,6 +223,7 @@ async def finalize(state: InvestigationState, config) -> dict:
         "privacy": {"detectedTypes": privacy.get("detectedTypes", []), "redactedCount": privacy.get("redactedCount", 0),
                     "exposureLevel": priv.data.get("exposureLevel", "none") if priv else "unknown"},
         "reputation": reputation,
+        "siteInspection": site_report,
         "relatedPatterns": [{k: m.get(k) for k in ("patternId", "patternKey", "title", "category", "language", "similarity", "matchType", "verified", "synthetic", "source")}
                             for m in (retrieval.data.get("relatedPatterns", []) if retrieval else [])],
         "relatedCampaigns": [],

@@ -29,3 +29,20 @@ from app.config import Settings  # noqa: E402
 @pytest.fixture
 def settings() -> Settings:
     return Settings(_env_file=None)  # type: ignore[call-arg]
+
+
+@pytest.fixture(autouse=True)
+def _offline_site_inspection(request, monkeypatch):
+    """Unit tests never fetch pages or query RDAP. Tests that need page content patch these again."""
+    if request.node.get_closest_marker("integration") or request.node.get_closest_marker("live_provider"):
+        return
+    from app.services import safe_fetch, site_inspector
+
+    async def offline_fetch(url):
+        return safe_fetch.FetchResult(requested_url=url, error="connect_failed:offline unit test")
+
+    async def offline_rdap(domain, timeout=6.0):
+        return {"status": "unavailable", "reason": "offline_unit_test"}
+
+    monkeypatch.setattr(site_inspector, "fetch_page", offline_fetch)
+    monkeypatch.setattr(site_inspector, "rdap_lookup", offline_rdap)

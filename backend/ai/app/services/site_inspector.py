@@ -379,11 +379,11 @@ AI_TASK = (
 )
 
 
-async def ai_assess(gemini, facts_block: str, page_text: str) -> tuple[AiAssessment | None, str | None]:
+async def ai_assess(gemini, facts_block: str, page_text: str, timeout: float = 30) -> tuple[AiAssessment | None, str | None]:
     if gemini is None or not getattr(gemini, "enabled", False):
         return None, "not_configured"
     try:
-        res = await asyncio.wait_for(gemini.generate_json(AI_TASK, AiAssessment, page_text[:12000] or "(no visible text)", context=facts_block), timeout=30)
+        res = await asyncio.wait_for(gemini.generate_json(AI_TASK, AiAssessment, page_text[:12000] or "(no visible text)", context=facts_block), timeout=timeout)
     except GeminiUnavailable as e:
         return None, str(e) or "unavailable"
     except asyncio.TimeoutError:
@@ -450,7 +450,7 @@ VERDICT_TEXT = {
 # ---------------------------------------------------------------- main entry point
 
 async def inspect_site(raw_url: str, *, reputation=None, convex=None, gemini=None, gateway=None,
-                       lookup_indicators=None) -> dict:
+                       lookup_indicators=None, ai_timeout: float = 30) -> dict:
     t0 = time.perf_counter()
     facts = analyze_url(raw_url)  # raises UrlRejected for unusable input
     sig = _Signals()
@@ -726,7 +726,7 @@ async def inspect_site(raw_url: str, *, reputation=None, convex=None, gemini=Non
             f"Keyword indicators: {', '.join(h['indicator'] for h in page['keywordHits'][:8]) or 'none'}",
             f"Redirect hops: {len(redirect_chain)}",
         ]
-        ai, ai_error = await ai_assess(gemini, "\n".join(facts_lines), page_text)
+        ai, ai_error = await ai_assess(gemini, "\n".join(facts_lines), page_text, timeout=ai_timeout)
         if ai is not None and official:
             ai.impersonatedBrand = None  # a brand cannot be imitated on its own official domain
         timings["aiMs"] = int((time.perf_counter() - t) * 1000)
