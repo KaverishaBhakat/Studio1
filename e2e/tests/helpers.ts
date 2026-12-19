@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-export const WEB = process.env.E2E_WEB_URL ?? "http://localhost:3001";
+export const WEB = process.env.E2E_WEB_URL ?? "http://localhost:3000";
 export const API = process.env.E2E_API_URL ?? "http://127.0.0.1:8000";
 
 export function newUsername(prefix = "e2e") {
@@ -21,16 +21,23 @@ export const BENIGN_TEXT =
 export async function signUp(page: Page, username = newUsername()) {
   await page.goto("/login");
   await page.getByRole("button", { name: /No account\? Create one/ }).click();
+  await page.locator('input[name="name"]').fill("E2E Synthetic User");
   await page.locator('input[name="username"]').fill(username);
+  await page.locator('input[name="email"]').fill(emailFor(username));
   await page.locator('input[name="password"]').fill(PASSWORD);
+  await page.locator('input[name="confirm"]').fill(PASSWORD);
   await page.getByRole("button", { name: /Create Account/ }).click();
   await page.waitForURL(/\/onboarding/);
   return username;
 }
 
+/** Reserved .test domain: never a real mailbox. */
+export const emailFor = (username: string) => `${username}@noxis-e2e.test`;
+
+/** Signs in with a username or an email address. */
 export async function signIn(page: Page, username: string) {
   await page.goto("/login");
-  await page.locator('input[name="username"]').fill(username);
+  await page.locator('input[name="identifier"]').fill(username);
   await page.locator('input[name="password"]').fill(PASSWORD);
   await page.getByRole("button", { name: /Enter Command Center/ }).click();
   await page.waitForURL(/\/dashboard/);

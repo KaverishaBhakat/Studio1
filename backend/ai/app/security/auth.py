@@ -17,16 +17,21 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import secrets
+import ssl
 import time
 from dataclasses import dataclass, field
 
+import certifi
 import jwt
 from fastapi import Depends, Request
 
 from app.config import Settings, get_settings
 from app.services.convex import ConvexClient
 from app.utils.errors import AppError
+
+log = logging.getLogger("fraudx.auth")
 
 EXT_PREFIX = "fxe1"
 EXTENSION_SCOPES = {"url:check", "feed:read", "scan:create"}
@@ -80,7 +85,10 @@ class Authenticator:
     def __init__(self, settings: Settings, convex: ConvexClient) -> None:
         self._s = settings
         self._convex = convex
-        self._jwks = jwt.PyJWKClient(f"{settings.convex_url}/.well-known/jwks.json", cache_keys=True, lifespan=600)
+        # PyJWKClient fetches with urllib, which on python.org macOS builds trusts no CAs unless
+        # SSL_CERT_FILE is set; use certifi's bundle (same as httpx) so cloud JWKS always loads.
+        self._jwks = jwt.PyJWKClient(f"{settings.convex_url}/.well-known/jwks.json", cache_keys=True, lifespan=600,
+                                     ssl_context=ssl.create_default_context(cafile=certifi.where()))
         self._issuer = f"{settings.convex_url}/components/auth"
         self._user_cache = _TTLCache()
         self._session_cache = _TTLCache()
@@ -95,7 +103,12 @@ class Authenticator:
             )
         except jwt.ExpiredSignatureError:
             raise AppError(401, "TOKEN_EXPIRED")
-        except (jwt.PyJWTError, jwt.PyJWKClientError):
+        except jwt.PyJWKClientError as e:
+            # Not the user's fault: we could not load the deployment's signing keys.
+            log.error("could not load Convex JWKS: %s", str(e)[:200])
+            raise AppError(401, "INVALID_TOKEN")
+        except jwt.PyJWTError as e:
+            log.info("rejected Convex token: %s", type(e).__name__)
             raise AppError(401, "INVALID_TOKEN")
 
     async def user_from_convex_token(self, token: str) -> Principal:

@@ -9,6 +9,29 @@ from app.config import APP_VERSION, get_settings
 
 router = APIRouter(tags=["system"])
 
+_GEMINI_PROBE: dict = {"at": 0.0, "status": ""}
+_GEMINI_PROBE_TTL = 300.0
+
+
+async def _gemini_status(s) -> str:
+    """'ok' | 'invalid_key' | 'error_<code>' | 'unreachable', cached for 5 minutes.
+
+    A key that exists but is rejected (revoked, deleted, wrong project) used to show as
+    'configured'. One metadata call every 5 minutes; the key goes in a header, never a URL.
+    """
+    now = time.time()
+    if _GEMINI_PROBE["status"] and now - _GEMINI_PROBE["at"] < _GEMINI_PROBE_TTL:
+        return _GEMINI_PROBE["status"]
+    try:
+        async with httpx.AsyncClient(timeout=4) as c:
+            r = await c.get(f"https://generativelanguage.googleapis.com/v1beta/models/{s.gemini_model}",
+                            headers={"x-goog-api-key": s.gemini_api_key})
+        status = "ok" if r.status_code == 200 else "invalid_key" if r.status_code in (400, 401, 403) else f"error_{r.status_code}"
+    except httpx.HTTPError:
+        status = "unreachable"
+    _GEMINI_PROBE.update(at=now, status=status)
+    return status
+
 
 @router.get("/health")
 async def health() -> dict:
@@ -32,7 +55,7 @@ async def ready(request: Request) -> dict:
     except (httpx.HTTPError, ValueError):
         checks.setdefault("convex", "unreachable")
         checks.setdefault("convexFunctions", "unknown")
-    checks["gemini"] = "configured" if s.gemini_enabled else "not_configured"
+    checks["gemini"] = (await _gemini_status(s)) if s.gemini_enabled else "not_configured"
     checks["reputationProvider"] = s.reputation_provider or "not_configured"
     checks["reputationSecondary"] = s.reputation_secondary_provider or "not_configured"
     checks["privacyEngine"] = request.app.state.gateway.engine

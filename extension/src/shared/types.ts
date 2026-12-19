@@ -136,3 +136,92 @@ export const VERDICT_LABEL: Record<Verdict, string> = {
   blocked: "Blocked by your rule",
   unknown: "Unknown",
 };
+
+/* ---------------------------------------------------------------- deep site scan (POST /v1/url/deep-scan) */
+
+export type DeepVerdict = "dangerous" | "suspicious" | "caution" | "likely_safe" | "unknown";
+export type SignalSeverity = "critical" | "high" | "medium" | "low" | "info";
+
+export interface DeepSignal {
+  category: string;
+  severity: SignalSeverity;
+  title: string;
+  detail: string;
+  evidence?: string;
+  positive?: boolean;
+}
+
+export interface DeepScanReport {
+  url: string;
+  finalUrl: string | null;
+  domain: string;
+  hostUnicode: string;
+  verdict: DeepVerdict;
+  verdictText: string;
+  riskScore: number;
+  safetyScore: number | null;
+  categories: { id: string; label: string; risk: number | null; signals: number }[];
+  signals: DeepSignal[];
+  ai: {
+    status: "ok" | "unavailable";
+    reason?: string;
+    verdict?: string;
+    confidence?: number;
+    siteType?: string;
+    purpose?: string;
+    impersonatedBrand?: string | null;
+    summary?: string;
+    reasons?: { title: string; detail: string; severity: string; excerpt?: string | null }[];
+    advice?: string[];
+  };
+  reputation: {
+    verdict: string;
+    status?: string;
+    sources: { provider?: string; verdict?: string; status?: string; detail?: string }[];
+    feedMatches: { target?: string; verdict?: string; synthetic?: boolean }[];
+  };
+  connection: {
+    status: string;
+    reason?: string;
+    httpStatus?: number;
+    contentType?: string;
+    bytes?: number;
+    elapsedMs?: number;
+    serverIp?: string;
+    server?: string;
+    finalUrl?: string;
+    securityHeaders?: Record<string, boolean>;
+    tls: { valid?: boolean; error?: string; issuer?: string; subject?: string; protocol?: string; expiresInDays?: number; validDays?: number } | null;
+    redirects: { url: string; status: number; host?: string }[];
+  };
+  domainInfo: {
+    registrable: string;
+    official: boolean;
+    isIp: boolean;
+    punycode: boolean;
+    rdap: { status: string; reason?: string; registrar?: string | null; created?: string | null; expires?: string | null; ageDays?: number; expiresInDays?: number };
+  };
+  page: null | {
+    title: string;
+    description: string;
+    siteName: string;
+    wordCount: number;
+    links: { total: number; internal: number; external: number; empty: number; javascript: number; topExternalDomains: [string, number][] };
+    forms: { method: string; action: string; actionExternal: boolean; actionInsecure: boolean; fieldCount: number; sensitiveFields: string[] }[];
+    fieldKinds: Record<string, number>;
+    scripts: { external: number; inline: number; thirdPartyDomains: string[] };
+    iframes: { total: number; hidden: number; domains: string[] };
+    obfuscation: Record<string, number>;
+    metaRefresh: string | null;
+    images: number;
+    keywordHits: { indicator: string; group: string; count: number; terms: string[]; excerpt: string; severity: number }[];
+    brandsMentioned: string[];
+    textPreview: string;
+  };
+  limitations: string[];
+  evidenceCoverage: { reputation: boolean; content: boolean; registration: boolean; ai: boolean };
+  timings: Record<string, number>;
+  checkedAt: number;
+  disclaimer: string;
+  cached?: boolean;
+}

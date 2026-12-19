@@ -32,7 +32,7 @@ See [NOXIS_AUTHENTICATION_AUDIT.md](NOXIS_AUTHENTICATION_AUDIT.md). In short:
 | XSS | PASS (code review) | no `dangerouslySetInnerHTML`, `innerHTML`, `eval` or `new Function` in `frontend/src` or `extension/src`. React escaping throughout. |
 | Clickjacking | FIXED | NOXIS Web had no frame protection, so the pairing-approval page could be framed. Added `X-Frame-Options: DENY` and CSP `frame-ancestors 'none'` in `frontend/next.config.ts`. Core already sent `DENY`. |
 | Open redirect | PASS | login `next` accepts same-origin relative paths only (J01) |
-| SSRF | PASS | Core never fetches a submitted URL. localhost, private IPs, credentials in URLs, `javascript:` and `ftp:` are `ineligible` / `UNKNOWN` (journey URL tests, S05). |
+| SSRF | PASS | Only `POST /v1/url/deep-scan` fetches a submitted URL, and only when a signed-in user asks. `safe_fetch.py` resolves DNS itself and connects to the vetted IP (no DNS rebinding); every redirect hop is re-checked; only public IPs, ports 80/443 and http(s); GET only, no cookies, no environment proxies, 6 redirects, 1.5 MB, 14 s. Nothing on the page is executed. Private hosts and credentials-in-URL are never fetched (`test_fetch_blocks_internal_destinations`, `test_private_host_is_not_fetched`, S05b). Other endpoints still never fetch. |
 | Sensitive data in URLs | PASS | no tokens in URLs. The pairing challenge in `?pair=` is a public PKCE value. Extension history and the warning page strip query strings. |
 | Upload handling | PASS | type allow-list (PNG/JPEG/WebP), 5 MB and pixel limits, re-encoded server-side, raw uploads deleted after 24 h |
 | Prompt injection | PASS (unit tests) | user text is passed as untrusted data with a fixed system instruction. Outputs are schema-validated, and AI summaries are rejected unless grounded in verified findings (`test_workflow.py`). |
@@ -63,7 +63,9 @@ See [NOXIS_AUTHENTICATION_AUDIT.md](NOXIS_AUTHENTICATION_AUDIT.md). In short:
 ## External services
 
 - VirusTotal: report lookup only. Nothing is ever submitted, only full investigations use it, and it's capped by the 4/min and 500/day quota guard. Credentials, private URLs and tokens are never sent (ineligible URLs never reach a provider).
-- Only the Safe Browsing test fixture and reserved `.test` domains are used in tests. No live malicious site was visited.
+- Only the Safe Browsing test fixture and reserved `.test` domains are used in tests. No live malicious site was visited. The deep-scan tests fetch only example.com and Google's harmless Safe Browsing test page.
+- Deep scan sends the visible text of the fetched public page (Presidio-redacted, max 12k characters) to Gemini, which treats it as untrusted data. The AI view can move the score by at most +20/−15 and can never produce "dangerous" on its own. Quotes it returns are dropped unless they occur in the page.
+- RDAP lookups go to rdap.org with the registrable domain only.
 
 ## Open items
 
@@ -73,4 +75,5 @@ See [NOXIS_AUTHENTICATION_AUDIT.md](NOXIS_AUTHENTICATION_AUDIT.md). In short:
 | S2 | Medium | Web tokens are in `localStorage`, so XSS on the origin could read them. Mitigated by short-lived access tokens and no unsafe HTML sinks. |
 | S3 | Low | No MFA or password reset |
 | S4 | Low | Public provider APIs (Safe Browsing Lookup, VirusTotal public) are non-commercial only. Switch before commercial use. |
+| S5 | Low | Deep scan reveals the server's IP to the scanned site. Run Core behind an egress proxy or NAT in production. |
 | S5 | Info | `backend/.env.local` duplicates secrets (see above) |

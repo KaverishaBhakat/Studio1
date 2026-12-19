@@ -108,7 +108,13 @@ export default function IntelligencePage() {
             </button>
             {result && (
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <p className="nx-card-p" style={{ fontSize: 10.5 }}>Vector search: {result.vectorStatus}</p>
+                {result.vectorStatus.startsWith("embedding_unavailable") ? (
+                  <p role="status" style={{ fontSize: 12, color: "var(--orange)" }}>
+                    Semantic search is unavailable right now (the Gemini embedding service returned an error). Showing exact matches only.
+                  </p>
+                ) : (
+                  <p className="nx-card-p" style={{ fontSize: 10.5 }}>Vector search: {result.vectorStatus}</p>
+                )}
                 {[...result.vector.map((p) => ({ ...p, how: "semantic" })), ...result.exact.map((p) => ({ ...p, how: "exact" }))].length === 0 ? (
                   <p className="nx-card-p">No reviewed pattern matched.</p>
                 ) : (

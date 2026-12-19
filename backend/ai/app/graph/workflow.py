@@ -181,6 +181,10 @@ async def finalize(state: InvestigationState, config) -> dict:
     for r in state.get("agent_results", []):
         if r.state == "error":
             limitations.append(f"The {r.agent.replace('_', ' ')} agent was unavailable ({r.error}).")
+        elif r.error and r.error.startswith("ai_unavailable"):
+            # The agent ran on deterministic rules because Gemini failed (e.g. quota). Say so.
+            reason = r.error.split(":", 1)[1] if ":" in r.error else "unknown"
+            limitations.append(f"AI analysis was unavailable in the {r.agent.replace('_', ' ')} agent ({reason}); its findings come from deterministic rules only.")
     if rep and rep.data.get("providerStatus") and "ok" not in rep.data["providerStatus"]:
         limitations.append("No external reputation verdict was available; the URL was assessed from its structure only. A missing listing never means a site is safe.")
     if not deps.gemini.enabled:

@@ -11,7 +11,7 @@ Every step below is covered by an automated journey that passed (test IDs in bra
    If `:3000` is already used by your own `next dev` pointed at the cloud, either use that server, or add `WEB_PORT=3001 WEB_MODE=prod`.
 2. Run `scripts/health-check.sh`. Every line should be ✓ and the overall status `ready`.
 3. Load `extension/dist` in `chrome://extensions` (Developer mode → Load unpacked). It must be built for the same web port: `start-dev.sh` does this.
-4. Create a demo account on `/login` → **Create one**.
+4. Create a demo account on `/login` → **Create one** (full name, username, email, password). You can then sign in with either the username or the email.
 5. Pair Shield: popup → **Connect Account** → **Approve connection** on the tab that opens. The popup then shows "Connected" [S03]. Re-pair after any browser restart.
 6. **Don't run the test suite in the hour before the demo.** It uses up the free Gemini quota (429s show as "agent unavailable").
 

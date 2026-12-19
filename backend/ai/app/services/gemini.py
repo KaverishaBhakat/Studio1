@@ -39,6 +39,19 @@ class GeminiUnavailable(Exception):
     pass
 
 
+def _reason(e: Exception) -> str:
+    """Readable, secret-free reason for a provider failure."""
+    code = getattr(e, "code", None)
+    msg = str(e)
+    if code in (400, 401, 403) and ("API key" in msg or "API_KEY" in msg or "ACCESS_TOKEN" in msg or code in (401, 403)):
+        return "invalid_api_key"
+    if code == 429:
+        return "rate_limited"
+    if code == 404:
+        return "model_not_found"
+    return f"{type(e).__name__}_{code}" if code else type(e).__name__
+
+
 def _ws(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip().lower()
 
@@ -133,7 +146,7 @@ class GeminiService:
                     transient = type(e).__name__ == "ServerError" or getattr(e, "code", None) in (429, 500, 502, 503, 504)
                     logger.warning("gemini generate failed: %s (attempt %d)", type(e).__name__, attempt + 1)
                     if not transient or attempt == 1:
-                        raise GeminiUnavailable(type(e).__name__)
+                        raise GeminiUnavailable(_reason(e))
                     await asyncio.sleep(0.8)
         text = res.text or ""
         if not text:
@@ -161,7 +174,7 @@ class GeminiService:
                 raise GeminiUnavailable("timeout")
             except Exception as e:
                 logger.warning("gemini embed failed: %s", type(e).__name__)
-                raise GeminiUnavailable(type(e).__name__)
+                raise GeminiUnavailable(_reason(e))
         out = []
         for emb in res.embeddings or []:
             vec = list(emb.values or [])

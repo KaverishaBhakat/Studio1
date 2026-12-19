@@ -40,6 +40,15 @@ async def test_gemini_unavailable_yields_partial_deterministic_report():
     assert all(f["evidenceIds"] == [f["findingId"]] for f in rep["findings"])
 
 
+async def test_gemini_outage_is_disclosed_per_agent():
+    """A consented AI step that failed must be named in the report, never silently replaced."""
+    rep, _ = await run(SCAM, gemini=FakeGemini(fail=True))
+    ai_notes = [l for l in rep["limitations"] if "AI analysis was unavailable" in l]
+    assert ai_notes, rep["limitations"]
+    assert any("simulated_outage" in l for l in ai_notes)
+    assert any("AI extraction unavailable" in l for l in rep["limitations"])
+
+
 async def test_every_finding_excerpt_is_grounded():
     rep, _ = await run(SCAM)
     text = get_gateway().redact(SCAM).redacted_text.lower()

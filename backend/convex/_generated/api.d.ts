@@ -17,6 +17,7 @@ import type * as incidents from "../incidents.js";
 import type * as jobs from "../jobs.js";
 import type * as lib_authz from "../lib/authz.js";
 import type * as lib_hmac from "../lib/hmac.js";
+import type * as lib_profile from "../lib/profile.js";
 import type * as lib_rateLimit from "../lib/rateLimit.js";
 import type * as patterns from "../patterns.js";
 import type * as scans from "../scans.js";
@@ -39,6 +40,7 @@ declare const fullApi: ApiFromModules<{
   jobs: typeof jobs;
   "lib/authz": typeof lib_authz;
   "lib/hmac": typeof lib_hmac;
+  "lib/profile": typeof lib_profile;
   "lib/rateLimit": typeof lib_rateLimit;
   patterns: typeof patterns;
   scans: typeof scans;

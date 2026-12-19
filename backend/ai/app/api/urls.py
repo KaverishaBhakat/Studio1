@@ -23,6 +23,8 @@ from app.utils.errors import AppError
 from app.security.auth import Authenticator, Principal, current_principal, current_user, get_authenticator
 from app.services import risk_engine
 from app.services.url_analysis import UrlRejected, analyze_url, lookup_targets
+from app.services.site_inspector import inspect_site
+from pydantic import BaseModel, Field
 from app.utils.errors import AppError
 
 router = APIRouter(tags=["browser protection"])
@@ -134,7 +136,7 @@ async def create_extension_session(body: ExtensionSessionRequest, request: Reque
     return {"sessionId": sid, "token": token, "tokenExpiresAt": exp * 1000, "sessionExpiresAt": session["expiresAt"], "scopes": sorted(set(body.scopes))}
 
 
-PAIRING_TTL_SECONDS = 300
+PAIRING_TTL_SECONDS = 600  # 10 minutes
 EXTENSION_SCOPES = ["feed:read", "scan:create", "url:check"]
 # Unambiguous alphabet (no 0/O/1/I/L) so codes can be typed by hand.
 _PAIR_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -154,7 +156,7 @@ def _s256(verifier: str) -> str:
 
 @router.post("/v1/extension/pairing", status_code=201)
 async def create_pairing_code(body: PairingCodeRequest, request: Request, principal: Principal = Depends(current_user)) -> dict:
-    """Signed-in dashboard issues a one-time code (5 min, single use) bound to the extension's PKCE challenge.
+    """Signed-in dashboard issues a one-time code (10 min, single use) bound to the extension's PKCE challenge.
 
     The code alone is useless: redeeming it also requires the verifier that never leaves the extension.
     """
@@ -211,3 +213,54 @@ async def revoke_extension(body: RevokeRequest, request: Request, principal: Pri
         raise AppError(403, "FORBIDDEN")
     await request.app.state.convex.call("extension.revokeForUser", {"userId": principal.user_id, "sessionId": sid})
     auth.forget_session(sid)
+
+
+# ---------------------------------------------------------------- deep site scan
+
+class DeepScanRequest(BaseModel):
+    url: str = Field(..., min_length=3, max_length=2048)
+    fresh: bool = False
+
+
+_DEEP_CACHE: dict[str, tuple[float, dict]] = {}
+_DEEP_CACHE_TTL = 600
+_DEEP_INFLIGHT: dict[str, asyncio.Task] = {}
+
+
+@router.post("/v1/url/deep-scan")
+async def deep_scan(body: DeepScanRequest, request: Request, principal: Principal = Depends(current_principal)) -> dict:
+    """Fetches the page on the server (never in the user's browser), analyses it and returns a scored report.
+
+    Runs only when a user explicitly asks; never on navigation. Results are cached per URL for 10 minutes
+    so repeated checks do not hit the target site or provider quotas again.
+    """
+    principal.require_scope("url:check")
+    request.app.state.limiter.check(f"deepscan:{principal.user_id}", 12, 60)
+    raw = body.url.strip()
+    if "://" not in raw:
+        raw = "https://" + raw
+    try:
+        facts = analyze_url(raw)
+    except UrlRejected as e:
+        raise AppError(422, e.code)
+    key = facts.normalized
+    now = time.time()
+    hit = _DEEP_CACHE.get(key)
+    if hit and not body.fresh and now - hit[0] < _DEEP_CACHE_TTL:
+        return {**hit[1], "cached": True}
+    task = _DEEP_INFLIGHT.get(key)
+    if task is None:
+        st = request.app.state
+        task = asyncio.create_task(inspect_site(raw, reputation=st.reputation, convex=st.convex, gemini=st.gemini,
+                                                gateway=st.gateway, lookup_indicators=lookup_indicators))
+        _DEEP_INFLIGHT[key] = task
+        task.add_done_callback(lambda _t, k=key: _DEEP_INFLIGHT.pop(k, None))
+    try:
+        report = await asyncio.shield(task)
+    except UrlRejected as e:
+        raise AppError(422, e.code)
+    if len(_DEEP_CACHE) > 500:
+        for k in sorted(_DEEP_CACHE, key=lambda k: _DEEP_CACHE[k][0])[:100]:
+            _DEEP_CACHE.pop(k, None)
+    _DEEP_CACHE[key] = (now, report)
+    return {**report, "cached": False}

@@ -68,10 +68,20 @@ This is not a claim of 100% readiness.
 | Reviewer approval of indicators and edges | Working (API); no reviewer UI | approval through API or Convex |
 | Production hosting | Not deployed | see the deployment guide |
 
+## Update (2026-12-19, afternoon)
+
+- **Auth.** Sign-up now takes full name, username, email and password, and sign-in accepts username or email (5 live tests plus J01 pass).
+- **Gemini key rejected.** The configured Gemini key is now rejected by Google (HTTP 401). Until it's replaced:
+  - AI agents fall back to rules, and each report says so;
+  - semantic pattern search is unavailable (exact matches still work);
+  - 5 Gemini-dependent tests are BLOCKED.
+- **Action:** replace `GEMINI_API_KEY` before the demo. `scripts/health-check.sh` now shows the key's real status.
+
 ## Open items, by priority
 
 | P | Item | Owner action |
 |---|---|---|
+| P0 | Gemini API key rejected by Google (401) since the afternoon | create a new key, update `backend/ai/.env`, restart Core |
 | P1 | Gemini free-tier 429s under load | use a paid key for the demo; don't run the suite right before |
 | P1 | Production deployment not done | authorise, then follow [NOXIS_DEPLOYMENT_GUIDE.md](NOXIS_DEPLOYMENT_GUIDE.md) |
 | P2 | Stale-job retry unreachable on cloud + laptop (Core must be public) | host Core; set `BACKEND_URL` |

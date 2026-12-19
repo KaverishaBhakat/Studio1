@@ -19,7 +19,10 @@ import tldextract
 DATASETS = Path(__file__).resolve().parents[3] / "datasets"
 
 # Offline public-suffix list (bundled snapshot): never fetch at runtime.
-_extract = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None)
+# bank.in / fin.in: RBI-restricted second-level domains for Indian banks and NBFCs (2025), missing from older
+# bundled public-suffix snapshots. Without them every bank collapses to the registrable domain "bank.in".
+RESTRICTED_SUFFIXES = ("bank.in", "fin.in")
+_extract = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None, extra_suffixes=RESTRICTED_SUFFIXES)
 
 _ALLOWED_SCHEMES = {"http", "https"}
 _SENSITIVE_PARAMS = {"token", "access_token", "id_token", "auth", "key", "apikey", "api_key", "otp", "password", "pwd", "pass",

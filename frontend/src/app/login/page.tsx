@@ -17,8 +17,12 @@ function safeNext(): string {
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"signIn" | "signUp">("signIn");
+  const [identifier, setIdentifier] = useState(""); // sign-in: username or email
+  const [name, setName] = useState("");
   const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -31,19 +35,20 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    const u = username.trim();
-    if (!/^[A-Za-z0-9_.-]{3,32}$/.test(u)) {
-      setError("Username: 3–32 letters, digits, dot, dash or underscore.");
-      return;
-    }
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
-      return;
+    if (mode === "signIn") {
+      if (!identifier.trim()) return setError("Enter your username or email.");
+      if (!password) return setError("Enter your password.");
+    } else {
+      if (!name.trim() || name.trim().length > 80) return setError("Enter your full name (up to 80 characters).");
+      if (!/^[A-Za-z0-9_.-]{3,32}$/.test(username.trim())) return setError("Username: 3–32 letters, digits, dot, dash or underscore.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return setError("Enter a valid email address.");
+      if (password.length < 8) return setError("Password must be at least 8 characters.");
+      if (password !== confirm) return setError("Passwords do not match.");
     }
     setBusy(true);
     try {
-      if (mode === "signIn") await signIn(u, password);
-      else await signUp(u, password);
+      if (mode === "signIn") await signIn(identifier, password);
+      else await signUp({ name, username, email, password });
       router.replace(mode === "signUp" ? "/onboarding" : safeNext());
     } catch (err) {
       setError(err instanceof AuthError ? err.message : "Authentication failed.");
@@ -51,6 +56,19 @@ export default function LoginPage() {
       setBusy(false);
     }
   };
+
+  const inputStyle: React.CSSProperties = {
+    width: "100%",
+    marginTop: 6,
+    height: 40,
+    padding: "0 12px",
+    borderRadius: 7,
+    border: "1px solid #303030",
+    background: "#000",
+    color: "#fff",
+    fontFamily: "var(--mono)",
+  };
+  const labelStyle: React.CSSProperties = { fontSize: 11, color: "#a09fa3" };
 
   return (
     <div
@@ -82,57 +100,48 @@ export default function LoginPage() {
           <DotMatrix text="Trace" className="pixel pixel--white" />
           <h1 style={{ fontSize: 22, fontWeight: 600, marginTop: 8 }}>Enter the system.</h1>
           <p className="nx-card-p" style={{ marginTop: 6 }}>
-            Sign in with your username and password (no Clerk, no external tracking).
+            {mode === "signIn" ? "Sign in with your username or email and password." : "Create your account with your name, a username, your email and a password."}
           </p>
         </div>
 
         <form onSubmit={(e) => void handleSubmit(e)} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <label style={{ fontSize: 11, color: "#a09fa3" }}>
-            Username
-            <input
-              type="text"
-              required
-              autoComplete="username"
-              name="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="analyst"
-              style={{
-                width: "100%",
-                marginTop: 6,
-                height: 40,
-                padding: "0 12px",
-                borderRadius: 7,
-                border: "1px solid #303030",
-                background: "#000",
-                color: "#fff",
-                fontFamily: "var(--mono)",
-              }}
-            />
-          </label>
-          <label style={{ fontSize: 11, color: "#a09fa3" }}>
+          {mode === "signIn" ? (
+            <label style={labelStyle}>
+              Username or email
+              <input type="text" required autoComplete="username" name="identifier" value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)} placeholder="analyst or you@example.com" style={inputStyle} />
+            </label>
+          ) : (
+            <>
+              <label style={labelStyle}>
+                Full name
+                <input type="text" required autoComplete="name" name="name" maxLength={80} value={name}
+                  onChange={(e) => setName(e.target.value)} placeholder="Asha Verma" style={inputStyle} />
+              </label>
+              <label style={labelStyle}>
+                Username
+                <input type="text" required autoComplete="username" name="username" maxLength={32} value={username}
+                  onChange={(e) => setUsername(e.target.value)} placeholder="analyst" style={inputStyle} />
+              </label>
+              <label style={labelStyle}>
+                Email
+                <input type="email" required autoComplete="email" name="email" maxLength={254} value={email}
+                  onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" style={inputStyle} />
+              </label>
+            </>
+          )}
+          <label style={labelStyle}>
             Password
-            <input
-              type="password"
-              required
-              autoComplete={mode === "signIn" ? "current-password" : "new-password"}
-              name="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              style={{
-                width: "100%",
-                marginTop: 6,
-                height: 40,
-                padding: "0 12px",
-                borderRadius: 7,
-                border: "1px solid #303030",
-                background: "#000",
-                color: "#fff",
-                fontFamily: "var(--mono)",
-              }}
-            />
+            <input type="password" required autoComplete={mode === "signIn" ? "current-password" : "new-password"} name="password"
+              value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" style={inputStyle} />
           </label>
+          {mode === "signUp" && (
+            <label style={labelStyle}>
+              Confirm password
+              <input type="password" required autoComplete="new-password" name="confirm" value={confirm}
+                onChange={(e) => setConfirm(e.target.value)} placeholder="••••••••" style={inputStyle} />
+            </label>
+          )}
           {error && <p style={{ fontSize: 11.5, color: "var(--orange)" }}>{error}</p>}
           <button type="submit" disabled={busy} className="nx-btn-dark" style={{ width: "100%", justifyContent: "flex-start" }}>
             <span className="nx-btn-dark__sq"><Chevron /></span>
