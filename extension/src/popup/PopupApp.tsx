@@ -12,7 +12,7 @@ import {
   StatusIndicator,
 } from "@noxis/ui";
 import { formatAgo, formatTime, getActiveTabInfo, openExtensionPage, openUrl, sendBgMessage } from "../shared/client";
-import { ExtensionState, ProtectionMode, ReputationEntry, VERDICT_LABEL } from "../shared/types";
+import { DeepScanReport, ExtensionState, ProtectionMode, ReputationEntry, VERDICT_LABEL } from "../shared/types";
 
 const MODE_OPTIONS: { value: ProtectionMode; label: string }[] = [
   { value: "smart", label: "Smart" },
@@ -31,6 +31,9 @@ export function PopupApp() {
   const [activeUrl, setActiveUrl] = useState("");
   const [activeDomain, setActiveDomain] = useState("");
   const [siteEntry, setSiteEntry] = useState<ReputationEntry | null>(null);
+  const [deep, setDeep] = useState<DeepScanReport | null>(null);
+  const [deepError, setDeepError] = useState("");
+  const [deepScanning, setDeepScanning] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [investigating, setInvestigating] = useState(false);
   const [code, setCode] = useState("");
@@ -77,6 +80,27 @@ export function PopupApp() {
   };
 
   const handleModeChange = (mode: ProtectionMode) => run(async () => setState(await sendBgMessage<ExtensionState>("SET_MODE", { mode })));
+
+  const handleDeepScan = async () => {
+    if (!activeDomain) {
+      openExtensionPage("scanner.html");
+      return;
+    }
+    if (!state?.account.connected) {
+      setDeepError("Connect your account first (Connect Account above).");
+      return;
+    }
+    setDeepScanning(true);
+    setDeepError("");
+    setDeep(null);
+    try {
+      setDeep(await sendBgMessage<DeepScanReport>("DEEP_SCAN_URL", { url: activeUrl }));
+    } catch (e) {
+      setDeepError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDeepScanning(false);
+    }
+  };
 
   const handleScanCurrent = () =>
     run(async () => {
@@ -243,9 +267,9 @@ export function PopupApp() {
         </BentoCard>
 
         <div className="fx-bento-grid">
-          <BentoCard surface="soft" onClick={() => openExtensionPage(activeDomain ? `scanner.html?auto=1&url=${encodeURIComponent(activeUrl)}` : "scanner.html")}>
+          <BentoCard surface="soft" onClick={() => void handleDeepScan()}>
             <SectionLabel index="01" title="INTELLIGENCE" tone="light" />
-            <div className="fx-card-title">Deep Scan Website</div>
+            <div className="fx-card-title">{deepScanning ? "Scanning…" : "Deep Scan Website"}</div>
             <p className="fx-card-sub">Content, TLS, domain age + AI</p>
           </BentoCard>
 
@@ -270,6 +294,11 @@ export function PopupApp() {
             <p className="fx-card-sub">{state?.history.length ?? 0} local events</p>
           </BentoCard>
         </div>
+
+        {(deepScanning || deep || deepError) && (
+          <DeepResult report={deep} error={deepError} scanning={deepScanning}
+                      onOpen={() => openExtensionPage(`scanner.html?auto=1&url=${encodeURIComponent(deep?.url ?? activeUrl)}`)} />
+        )}
 
         <BentoCard surface="white">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
@@ -306,6 +335,98 @@ export function PopupApp() {
         <span>MODE: {(state?.settings.mode ?? "smart").toUpperCase()}</span>
         <span>FEED v{state?.feedState.version ?? 0} · {formatAgo(state?.feedState.syncedAt)}</span>
       </footer>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- compact deep-scan result */
+
+const DS = { good: "#0aac23", warning: "#fbb315", serious: "#f18a59", critical: "#dc3c3d", muted: "#9c9c9c", track: "#2c2c2c" };
+const DV: Record<string, { label: string; color: string }> = {
+  dangerous: { label: "DANGEROUS", color: DS.critical },
+  suspicious: { label: "SUSPICIOUS", color: DS.serious },
+  caution: { label: "CAUTION", color: DS.warning },
+  likely_safe: { label: "LIKELY SAFE", color: DS.good },
+  unknown: { label: "UNVERIFIED", color: DS.muted },
+};
+const SEVC: Record<string, string> = { critical: DS.critical, high: DS.serious, medium: DS.warning, low: "#c9c9c9", info: DS.muted };
+const rc = (r: number) => (r >= 80 ? DS.critical : r >= 55 ? DS.serious : r >= 30 ? DS.warning : DS.good);
+
+function DeepResult({ report, error, scanning, onOpen }: { report: DeepScanReport | null; error: string; scanning: boolean; onOpen: () => void }) {
+  const box: React.CSSProperties = { background: "#191919", border: "1px solid #262626", borderRadius: 10, padding: 14, color: "#efefef" };
+  if (scanning)
+    return (
+      <div style={box} aria-live="polite" data-testid="popup-deep-scanning">
+        <p style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.1em", color: DS.muted, margin: 0 }}>DEEP SCAN</p>
+        <p style={{ fontSize: 12, margin: "6px 0 0" }}>NOXIS Core is fetching and analysing the page on the server…</p>
+      </div>
+    );
+  if (error)
+    return (
+      <div style={{ ...box, borderColor: DS.serious }} role="alert">
+        <p style={{ fontSize: 12, margin: 0 }}>{error}</p>
+      </div>
+    );
+  if (!report) return null;
+  const v = DV[report.verdict] ?? DV.unknown;
+  const warnings = report.signals.filter((x) => !x.positive && x.severity !== "info").slice(0, 4);
+  return (
+    <div style={{ ...box, borderColor: v.color }} data-testid="popup-deep-result">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--mono)", fontSize: 10.5, letterSpacing: "0.08em" }}>
+          <span aria-hidden style={{ width: 8, height: 8, borderRadius: 999, background: v.color }} />
+          <span data-testid="popup-deep-verdict">{v.label}</span>
+        </span>
+        <span style={{ fontFamily: "var(--mono)", fontSize: 18, fontWeight: 700 }}>
+          {report.safetyScore ?? "—"}<span style={{ fontSize: 10, color: DS.muted }}> /100 SAFE</span>
+        </span>
+      </div>
+      {report.safetyScore !== null && (
+        <div style={{ height: 6, background: DS.track, borderRadius: 4, marginTop: 8 }}>
+          <div style={{ width: `${Math.max(2, report.safetyScore)}%`, height: "100%", background: v.color, borderRadius: 4 }} />
+        </div>
+      )}
+      <p style={{ fontSize: 12.5, fontWeight: 700, margin: "10px 0 2px", lineHeight: 1.35 }}>{report.verdictText}</p>
+      <p style={{ fontSize: 10.5, color: DS.muted, margin: 0, wordBreak: "break-all" }}>{report.hostUnicode || report.domain}</p>
+      {report.ai.status === "ok" && report.ai.summary && (
+        <p style={{ fontSize: 11.5, margin: "8px 0 0", lineHeight: 1.5, color: "#dcdcdc" }}>
+          <strong style={{ color: "#efefef" }}>Gemini: </strong>
+          {report.ai.summary.length > 260 ? `${report.ai.summary.slice(0, 260)}…` : report.ai.summary}
+        </p>
+      )}
+      {report.ai.status !== "ok" && <p style={{ fontSize: 10.5, color: DS.warning, margin: "8px 0 0" }}>AI review unavailable ({report.ai.reason}); deterministic checks only.</p>}
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 5, marginTop: 10 }}>
+        {report.categories.filter((c) => c.id !== "ai").map((c) => (
+          <div key={c.id} title={`${c.label}: ${c.risk === null ? "not available" : `${c.risk}/100 risk`}`} style={{ display: "grid", gridTemplateColumns: "92px 1fr 34px", alignItems: "center", gap: 6, fontSize: 10 }}>
+            <span style={{ color: "#cfcfcf", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.label}</span>
+            <div style={{ height: 5, background: DS.track, borderRadius: 4, overflow: "hidden" }}>
+              {c.risk === null ? (
+                <div style={{ height: "100%", backgroundImage: "repeating-linear-gradient(45deg, #3a3a3a 0 3px, transparent 3px 7px)" }} />
+              ) : c.risk > 0 ? (
+                <div style={{ width: `${Math.max(3, c.risk)}%`, height: "100%", background: rc(c.risk), borderRadius: 4 }} />
+              ) : null}
+            </div>
+            <span style={{ fontFamily: "var(--mono)", color: DS.muted, textAlign: "right" }}>{c.risk === null ? "n/a" : c.risk}</span>
+          </div>
+        ))}
+      </div>
+
+      {warnings.length > 0 ? (
+        <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0", display: "flex", flexDirection: "column", gap: 6 }}>
+          {warnings.map((w, i) => (
+            <li key={i} style={{ borderLeft: `3px solid ${SEVC[w.severity]}`, paddingLeft: 8, fontSize: 11 }}>
+              <strong>{w.title}</strong> <span style={{ color: DS.muted, fontSize: 9.5 }}>{w.severity.toUpperCase()}</span>
+              <div style={{ color: "#bdbdbd", lineHeight: 1.4 }}>{w.detail.length > 140 ? `${w.detail.slice(0, 140)}…` : w.detail}</div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p style={{ fontSize: 11, color: DS.muted, margin: "10px 0 0" }}>No warning signals on the page.</p>
+      )}
+      <button type="button" className="fx-btn-sec" style={{ marginTop: 10, width: "100%" }} onClick={onOpen}>
+        Full report (certificate, domain, forms, wording) →
+      </button>
     </div>
   );
 }

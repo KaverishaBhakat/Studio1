@@ -178,7 +178,13 @@ def test_upload_abuse(client):
 def test_image_not_stored_without_consent(client):
     buf = io.BytesIO()
     Image.new("RGB", (64, 64), "white").save(buf, format="PNG")
-    r = client.post("/v1/scans", files={"file": ("a.png", buf.getvalue(), "image/png")}, data={"inputType": "screenshot", "consent": "{}"}, headers=H("user-A"))
+    # An image with nothing readable and no consent to analyse it is refused up front with a clear reason
+    # (it used to be accepted and then fail as "invalid_input:empty_input").
+    r = client.post("/v1/scans", files={"file": ("a.png", buf.getvalue(), "image/png")}, data={"inputType": "qr", "consent": "{}"}, headers=H("user-A"))
+    assert r.status_code == 422 and r.json()["error"]["code"] == "QR_NOT_FOUND"
+    # With accompanying text it is accepted, and the image is still neither uploaded nor referenced.
+    r = client.post("/v1/scans", files={"file": ("a.png", buf.getvalue(), "image/png")},
+                    data={"inputType": "screenshot", "consent": "{}", "text": "Got this screenshot with a payment request"}, headers=H("user-A"))
     assert r.status_code == 202
     assert not any(c[0] == "upload" for c in client.conv.calls)
     op, args = [c for c in client.conv.calls if c[0] == "scans.createForUser"][-1]

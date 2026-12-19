@@ -235,3 +235,58 @@ async def test_gemini_does_not_retry_client_errors(monkeypatch):
     with pytest.raises(GeminiUnavailable):
         await g.generate_json("t", Out, "x")
     assert calls["n"] == 1
+
+
+async def test_gemini_quota_error_is_not_retried_and_pauses_calls(monkeypatch):
+    """A 429 means the quota is spent: one call, then a cool-down instead of hammering Google."""
+    s = Settings(_env_file=None, gemini_api_key="fake-key-not-used", gemini_model="fake-model")
+    g = GeminiService(s)
+    calls = {"n": 0}
+
+    class ClientError(Exception):
+        code = 429
+
+    class _Models:
+        async def generate_content(self, **kw):
+            calls["n"] += 1
+            raise ClientError("RESOURCE_EXHAUSTED. Please retry in 37s. 'retryDelay': '37s'")
+
+    class _Aio:
+        models = _Models()
+
+    class _Client:
+        aio = _Aio()
+
+    g._client = _Client()
+    with pytest.raises(GeminiUnavailable, match="rate_limited"):
+        await g.generate_json("t", Out, "x")
+    with pytest.raises(GeminiUnavailable, match="rate_limited"):
+        await g.generate_json("t", Out, "x")  # blocked locally, no request
+    assert calls["n"] == 1
+    assert g.last_status == "rate_limited" and 30 < g._blocked_until - __import__("time").time() <= 37
+
+
+async def test_gemini_invalid_key_pauses_calls():
+    s = Settings(_env_file=None, gemini_api_key="fake-key-not-used", gemini_model="fake-model")
+    g = GeminiService(s)
+    calls = {"n": 0}
+
+    class ClientError(Exception):
+        code = 400
+
+    class _Models:
+        async def generate_content(self, **kw):
+            calls["n"] += 1
+            raise ClientError("API key not valid. Please pass a valid API key.")
+
+    class _Aio:
+        models = _Models()
+
+    class _Client:
+        aio = _Aio()
+
+    g._client = _Client()
+    for _ in range(3):
+        with pytest.raises(GeminiUnavailable, match="invalid_api_key"):
+            await g.generate_json("t", Out, "x")
+    assert calls["n"] == 1

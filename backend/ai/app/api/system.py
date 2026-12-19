@@ -13,14 +13,20 @@ _GEMINI_PROBE: dict = {"at": 0.0, "status": ""}
 _GEMINI_PROBE_TTL = 300.0
 
 
-async def _gemini_status(s) -> str:
+async def _gemini_status(s, gemini=None) -> str:
     """'ok' | 'invalid_key' | 'error_<code>' | 'unreachable', cached for 5 minutes.
 
     A key that exists but is rejected (revoked, deleted, wrong project) used to show as
     'configured'. One metadata call every 5 minutes; the key goes in a header, never a URL.
     """
     now = time.time()
-    if _GEMINI_PROBE["status"] and now - _GEMINI_PROBE["at"] < _GEMINI_PROBE_TTL:
+    # Prefer the outcome of real traffic: no extra call to Google while scans are running.
+    if gemini is not None and gemini.last_status and now - gemini.last_status_at < 3600:
+        st = gemini.last_status
+        return "ok" if st == "ok" else "invalid_key" if st == "invalid_api_key" else st
+    # Otherwise probe once; a good result is trusted for an hour, a bad one re-checked after 5 minutes.
+    ttl = 3600.0 if _GEMINI_PROBE["status"] == "ok" else _GEMINI_PROBE_TTL
+    if _GEMINI_PROBE["status"] and now - _GEMINI_PROBE["at"] < ttl:
         return _GEMINI_PROBE["status"]
     try:
         async with httpx.AsyncClient(timeout=4) as c:
@@ -55,7 +61,7 @@ async def ready(request: Request) -> dict:
     except (httpx.HTTPError, ValueError):
         checks.setdefault("convex", "unreachable")
         checks.setdefault("convexFunctions", "unknown")
-    checks["gemini"] = (await _gemini_status(s)) if s.gemini_enabled else "not_configured"
+    checks["gemini"] = (await _gemini_status(s, getattr(request.app.state, "gemini", None))) if s.gemini_enabled else "not_configured"
     checks["reputationProvider"] = s.reputation_provider or "not_configured"
     checks["reputationSecondary"] = s.reputation_secondary_provider or "not_configured"
     checks["privacyEngine"] = request.app.state.gateway.engine

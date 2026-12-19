@@ -13,7 +13,7 @@ from app.agents.base import ai_allowed
 from app.agents.reputation import lookup_indicators
 from app.graph.state import Deps, InvestigationState
 from app.models.findings import AgentResult, Finding
-from app.services.site_inspector import inspect_site
+from app.services.site_inspector import inspect_site_cached
 from app.services.url_analysis import UrlRejected
 
 SEVERITY = {"critical": 0.9, "high": 0.7, "medium": 0.45, "low": 0.2}
@@ -39,7 +39,7 @@ async def site_inspection_agent(state: InvestigationState, deps: Deps) -> AgentR
         return AgentResult(agent="site_inspection", state="unknown", error="no_urls")
     use_ai = ai_allowed(state, deps)
     try:
-        rep = await inspect_site(url, reputation=deps.reputation, convex=deps.convex, gemini=deps.gemini if use_ai else None,
+        rep, _cached = await inspect_site_cached(url, reputation=deps.reputation, convex=deps.convex, gemini=deps.gemini if use_ai else None,
                                  gateway=deps.gateway, lookup_indicators=lookup_indicators,
                                  # leave room inside the per-agent limit: fetch ≤14 s overlaps reputation; AI gets the rest
                                  ai_timeout=max(5.0, deps.settings.agent_timeout_seconds - 16))

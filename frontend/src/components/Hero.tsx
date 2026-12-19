@@ -45,12 +45,17 @@ export default function Hero() {
         </p>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "8px", alignItems: "flex-end" }}>
-          <Link href="/extension" className="cta cta--light">
+          <a
+            href="https://github.com/KaverishaBhakat/Studio1/tree/main/extension"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="cta cta--light cta--sm"
+          >
             <span className="cta__icon cta__icon--black">
               <Chevron />
             </span>
             <TextReveal text="Get NOXIS Shield" className="cta__label" />
-          </Link>
+          </a>
           <Link href="/dashboard" className="cta cta--dark">
             <span className="cta__icon cta__icon--orange">
               <Chevron />

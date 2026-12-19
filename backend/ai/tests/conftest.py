@@ -34,6 +34,8 @@ def settings() -> Settings:
 @pytest.fixture(autouse=True)
 def _offline_site_inspection(request, monkeypatch):
     """Unit tests never fetch pages or query RDAP. Tests that need page content patch these again."""
+    from app.services import site_inspector as _si
+    _si._CACHE.clear()
     if request.node.get_closest_marker("integration") or request.node.get_closest_marker("live_provider"):
         return
     from app.services import safe_fetch, site_inspector

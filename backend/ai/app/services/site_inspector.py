@@ -808,3 +808,34 @@ async def inspect_site(raw_url: str, *, reputation=None, convex=None, gemini=Non
         "checkedAt": int(time.time() * 1000),
         "disclaimer": "Automated assessment from public signals. Weights are engineering defaults, not validated probabilities.",
     }
+
+
+# ---------------------------------------------------------------- shared cache (extension deep scan + investigations)
+
+_CACHE_TTL = 600.0
+_CACHE: dict[tuple[str, bool], tuple[float, dict]] = {}
+_INFLIGHT: dict[tuple[str, bool], asyncio.Task] = {}
+
+
+async def inspect_site_cached(raw_url: str, *, fresh: bool = False, **kwargs) -> tuple[dict, bool]:
+    """inspect_site with a 10-minute per-URL cache and in-flight de-duplication.
+
+    The same URL checked from the extension and then investigated on the web fetches the page and calls
+    Gemini once. Results without AI are cached separately from results with AI.
+    """
+    key = (analyze_url(raw_url).normalized, kwargs.get("gemini") is not None)
+    now = time.time()
+    hit = _CACHE.get(key)
+    if hit and not fresh and now - hit[0] < _CACHE_TTL:
+        return hit[1], True
+    task = _INFLIGHT.get(key)
+    if task is None:
+        task = asyncio.create_task(inspect_site(raw_url, **kwargs))
+        _INFLIGHT[key] = task
+        task.add_done_callback(lambda _t, k=key: _INFLIGHT.pop(k, None))
+    report = await asyncio.shield(task)
+    if len(_CACHE) > 500:
+        for k in sorted(_CACHE, key=lambda k: _CACHE[k][0])[:100]:
+            _CACHE.pop(k, None)
+    _CACHE[key] = (time.time(), report)
+    return report, False

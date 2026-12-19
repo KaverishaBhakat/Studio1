@@ -23,7 +23,7 @@ from app.utils.errors import AppError
 from app.security.auth import Authenticator, Principal, current_principal, current_user, get_authenticator
 from app.services import risk_engine
 from app.services.url_analysis import UrlRejected, analyze_url, lookup_targets
-from app.services.site_inspector import inspect_site
+from app.services.site_inspector import inspect_site_cached
 from pydantic import BaseModel, Field
 from app.utils.errors import AppError
 
@@ -222,11 +222,6 @@ class DeepScanRequest(BaseModel):
     fresh: bool = False
 
 
-_DEEP_CACHE: dict[str, tuple[float, dict]] = {}
-_DEEP_CACHE_TTL = 600
-_DEEP_INFLIGHT: dict[str, asyncio.Task] = {}
-
-
 @router.post("/v1/url/deep-scan")
 async def deep_scan(body: DeepScanRequest, request: Request, principal: Principal = Depends(current_principal)) -> dict:
     """Fetches the page on the server (never in the user's browser), analyses it and returns a scored report.
@@ -240,27 +235,13 @@ async def deep_scan(body: DeepScanRequest, request: Request, principal: Principa
     if "://" not in raw:
         raw = "https://" + raw
     try:
-        facts = analyze_url(raw)
+        analyze_url(raw)
     except UrlRejected as e:
         raise AppError(422, e.code)
-    key = facts.normalized
-    now = time.time()
-    hit = _DEEP_CACHE.get(key)
-    if hit and not body.fresh and now - hit[0] < _DEEP_CACHE_TTL:
-        return {**hit[1], "cached": True}
-    task = _DEEP_INFLIGHT.get(key)
-    if task is None:
-        st = request.app.state
-        task = asyncio.create_task(inspect_site(raw, reputation=st.reputation, convex=st.convex, gemini=st.gemini,
-                                                gateway=st.gateway, lookup_indicators=lookup_indicators))
-        _DEEP_INFLIGHT[key] = task
-        task.add_done_callback(lambda _t, k=key: _DEEP_INFLIGHT.pop(k, None))
+    st = request.app.state
     try:
-        report = await asyncio.shield(task)
+        report, cached = await inspect_site_cached(raw, fresh=body.fresh, reputation=st.reputation, convex=st.convex, gemini=st.gemini,
+                                                   gateway=st.gateway, lookup_indicators=lookup_indicators)
     except UrlRejected as e:
         raise AppError(422, e.code)
-    if len(_DEEP_CACHE) > 500:
-        for k in sorted(_DEEP_CACHE, key=lambda k: _DEEP_CACHE[k][0])[:100]:
-            _DEEP_CACHE.pop(k, None)
-    _DEEP_CACHE[key] = (now, report)
-    return {**report, "cached": False}
+    return {**report, "cached": cached}
