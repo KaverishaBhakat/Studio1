@@ -12,7 +12,7 @@ import {
   StatusIndicator,
 } from "@noxis/ui";
 import { formatAgo, formatTime, getActiveTabInfo, openExtensionPage, openUrl, sendBgMessage } from "../shared/client";
-import { DeepScanReport, ExtensionState, ProtectionMode, ReputationEntry, VERDICT_LABEL } from "../shared/types";
+import { DEFAULT_SETTINGS, DeepScanReport, ExtensionState, ProtectionMode, ReputationEntry, VERDICT_LABEL } from "../shared/types";
 
 const MODE_OPTIONS: { value: ProtectionMode; label: string }[] = [
   { value: "smart", label: "Smart" },
@@ -325,7 +325,7 @@ export function PopupApp() {
             label="Open NOXIS"
             variant="dark"
             iconTone="orange"
-            onClick={() => openUrl(`${state?.settings.dashboardUrl ?? "http://localhost:3000"}/dashboard`)}
+            onClick={() => openUrl(`${state?.settings.dashboardUrl ?? DEFAULT_SETTINGS.dashboardUrl}/dashboard`)}
             className="w-full"
           />
         </div>
