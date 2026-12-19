@@ -7,8 +7,8 @@ export default defineConfig({
   base: "./",
   resolve: {
     alias: {
-      "@fraudx/ui": resolve(__dirname, "src/ui/components/index.ts"),
-      "@fraudx/ui-tokens": resolve(__dirname, "src/ui/tokens.css"),
+      "@noxis/ui": resolve(__dirname, "src/ui/components/index.ts"),
+      "@noxis/ui-tokens": resolve(__dirname, "src/ui/tokens.css"),
     },
   },
   build: {

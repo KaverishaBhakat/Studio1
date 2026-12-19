@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import { API_BASE_URL } from "@/lib/api";
-import { CONVEX_URL, convexMutation, convexQuery, currentUser, getPrefs, setPrefs, signOut } from "@/lib/auth";
+import { CONVEX_URL, convexMutation, convexQuery, currentUser, getPrefs, refreshProfile, setPrefs, signOut } from "@/lib/auth";
 
 type Lang = "en" | "hi" | "bn";
 
@@ -13,6 +13,10 @@ export default function SettingsPage() {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [role, setRole] = useState<string>("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [profileStatus, setProfileStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [profileBusy, setProfileBusy] = useState(false);
   const [language, setLanguage] = useState<Lang>("en");
   const [externalAi, setExternalAi] = useState(false);
   const [status, setStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -23,10 +27,13 @@ export default function SettingsPage() {
     const p = getPrefs();
     setLanguage(p.language);
     setExternalAi(p.externalAiDefault);
-    void convexQuery<{ role: string; preferredLanguage: Lang | null } | null>("users:me")
+    void convexQuery<{ role: string; name: string | null; username: string | null; email: string | null; preferredLanguage: Lang | null } | null>("users:me")
       .then((me) => {
         if (!me) return;
         setRole(me.role);
+        setName(me.name ?? "");
+        setEmail(me.email ?? "");
+        if (me.username) setUsername(me.username);
         if (me.preferredLanguage) setLanguage(me.preferredLanguage);
       })
       .catch((e) => setStatus({ kind: "err", text: e instanceof Error ? e.message : "Could not load profile." }));
@@ -46,6 +53,22 @@ export default function SettingsPage() {
     }
   };
 
+  const handleProfileSave = async () => {
+    setProfileBusy(true);
+    setProfileStatus(null);
+    try {
+      await convexMutation("users:updateProfile", { name, email });
+      await refreshProfile();
+      setProfileStatus({ kind: "ok", text: "Profile updated." });
+    } catch (e) {
+      setProfileStatus({ kind: "err", text: e instanceof Error ? e.message : "Update failed." });
+    } finally {
+      setProfileBusy(false);
+    }
+  };
+
+  const fieldStyle: React.CSSProperties = { display: "block", width: "100%", marginTop: 6, height: 38, padding: "0 10px", borderRadius: 6, border: "1px solid #ccc", fontFamily: "var(--mono)" };
+
   return (
     <AppShell title="Settings">
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -55,6 +78,26 @@ export default function SettingsPage() {
         </div>
 
         <div className="nx-grid-12">
+          <div className="nx-bento nx-bento--white nx-col-12">
+            <span className="nx-tag nx-tag--light">PROFILE</span>
+            <p style={{ fontSize: 12.5 }}>Username: <strong>{username || "—"}</strong> <span className="nx-card-p">(used to sign in, together with your email)</span></p>
+            {!email && <p style={{ fontSize: 12, color: "var(--orange)" }}>Add an email address so you can sign in with it.</p>}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
+              <label style={{ fontSize: 11.5 }}>
+                Full name
+                <input type="text" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} style={fieldStyle} />
+              </label>
+              <label style={{ fontSize: 11.5 }}>
+                Email
+                <input type="email" autoComplete="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} style={fieldStyle} />
+              </label>
+            </div>
+            {profileStatus && <p role="status" style={{ fontSize: 12, color: profileStatus.kind === "ok" ? "#111" : "var(--orange)" }}>{profileStatus.text}</p>}
+            <button type="button" className="nx-btn-dark" disabled={profileBusy || !name.trim() || !email.trim()} onClick={() => void handleProfileSave()} style={{ width: "fit-content" }}>
+              <span>{profileBusy ? "Saving…" : "Save Profile"}</span>
+            </button>
+          </div>
+
           <div className="nx-bento nx-bento--white nx-col-6">
             <span className="nx-tag nx-tag--light">ACCOUNT & LANGUAGE</span>
             <p style={{ fontSize: 12.5 }}>
@@ -102,7 +145,7 @@ export default function SettingsPage() {
             <span className="nx-tag nx-tag--light">SYSTEM</span>
             <p className="nx-card-p">NOXIS Core: <code>{API_BASE_URL}</code></p>
             <p className="nx-card-p">Convex: <code>{CONVEX_URL || "not configured"}</code></p>
-            <p className="nx-card-p">Authentication: Convex Auth (username + password). Sessions are stored in this tab only.</p>
+            <p className="nx-card-p">Authentication: Convex Auth. Sign in with your username or email and password. Email addresses are not yet verified by link.</p>
           </div>
         </div>
       </div>

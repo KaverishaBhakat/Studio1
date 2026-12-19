@@ -119,7 +119,7 @@ export default function ExtensionInstallPage() {
           <div className="nx-bento nx-bento--tile nx-col-4">
             <span className="nx-tag nx-tag--light">03 / CONNECT</span>
             <p className="nx-card-p">
-              In the extension popup choose <strong>Connect Account</strong>. This page opens; approve the connection. Pairing uses a one-time, 5-minute code bound to a secret that never leaves the extension.
+              In the extension popup choose <strong>Connect Account</strong>. This page opens; approve the connection. Pairing uses a one-time, 10-minute code bound to a secret that never leaves the extension.
             </p>
           </div>
         </div>

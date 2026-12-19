@@ -8,6 +8,7 @@
  * - A failed lookup is "unknown", never "safe".
  */
 import {
+  DeepScanReport,
   DEFAULT_SETTINGS,
   ExtensionSettings,
   ExtensionState,
@@ -816,6 +817,38 @@ async function handle(type: string, msg: Record<string, unknown>, sender: chrome
         }
         return entry;
       });
+    }
+
+    case "DEEP_SCAN_URL": {
+      // User-initiated only. NOXIS Core fetches the page server-side; this browser never loads it.
+      const s = await loadState();
+      const rawUrl = String(msg.url ?? "").trim().slice(0, 2048);
+      if (!rawUrl) throw new Error("Enter a URL to scan.");
+      const report = await api<DeepScanReport>(s.settings, "/v1/url/deep-scan", {
+        body: { url: rawUrl, fresh: msg.fresh === true },
+        timeoutMs: 75_000,
+      });
+      await withState((st) => {
+        if (report.domain) {
+          appendHistory(st, {
+            type: report.verdict === "dangerous" ? "BLOCKED" : report.verdict === "suspicious" || report.verdict === "caution" ? "WARNING" : "SCANNED",
+            domain: report.domain,
+            url: stripQuery(rawUrl.includes("://") ? rawUrl : `https://${rawUrl}`),
+            verdict: report.verdict === "dangerous" ? "malicious" : report.verdict === "suspicious" ? "suspicious" : report.verdict === "likely_safe" ? "no_threat_detected" : "unknown",
+            source: "NOXIS deep scan",
+            reason: report.verdictText,
+          });
+        }
+        return st;
+      });
+      return report;
+    }
+
+    case "GET_SCAN_REPORT": {
+      const s = await loadState();
+      const scanId = String(msg.scanId ?? "");
+      if (!/^[a-z0-9]{10,64}$/i.test(scanId)) throw new Error("Invalid scan id.");
+      return api<{ status: string; report: unknown }>(s.settings, `/v1/scans/${encodeURIComponent(scanId)}/report`, { timeoutMs: 10_000 });
     }
 
     case "CREATE_INVESTIGATION": {

@@ -6,7 +6,9 @@ Scope: web sign-in, API authorization, extension pairing and tokens, service-to-
 
 | Area | Status | Evidence |
 |---|---|---|
-| Web sign-up / sign-in / sign-out with Convex Auth (username + password) | PASS | J01 |
+| Sign-up with full name, username, email, password; sign-in with username or email | PASS | J01, `test_auth_live.py` |
+| Duplicate email / username, invalid email, empty name rejected; failed sign-up leaves nothing behind | PASS | `test_auth_live.py` |
+| Unknown username/email indistinguishable from wrong password | PASS | `test_auth_live.py` |
 | Wrong password rejected; no session stored | PASS | J01 |
 | Per-account sign-in rate limit (Convex Auth) | PASS (observed) | repeated sign-ins returned `RATE_LIMITED`. The tests now reuse one session. |
 | Protected routes redirect to `/login?next=` | PASS | J01 |
@@ -21,7 +23,7 @@ Scope: web sign-in, API authorization, extension pairing and tokens, service-to-
 
 ## Design
 
-**Web.** Convex Auth issues an ES256 access JWT (about 60 s) and a rotating refresh token. `auth.ts` refreshes 15 s before expiry, one refresh at a time per tab. Tokens are stored in `localStorage` under `noxis_auth_v1`. This is the same choice as Convex Auth's React client, so sessions work in tabs that NOXIS Shield opens. Sign-out in any tab signs out every tab through the `storage` event.
+**Web.** Sign-up (`auth:signUp`) validates name and email (lower-cased, unique by index), then creates the account through Convex Auth's username + password method (Argon2id, rate limits) and stores the profile in the same transaction. Sign-in (`auth:signIn`) resolves an email to its account server-side. Email addresses are **not verified** by link: that needs Convex Auth's email + password method with Resend and a sending domain, recommended before production. Convex Auth issues an ES256 access JWT (about 60 s) and a rotating refresh token. `auth.ts` refreshes 15 s before expiry, one refresh at a time per tab. Tokens are stored in `localStorage` under `noxis_auth_v1`. This is the same choice as Convex Auth's React client, so sessions work in tabs that NOXIS Shield opens. Sign-out in any tab signs out every tab through the `storage` event.
 
 - *Trade-off:* like any web storage, `localStorage` can be read by script running on the origin. The mitigations are no `dangerouslySetInnerHTML` of user content, React escaping, short access-token lifetime, and server-side revocation through `auth:signOut`.
 - *Earlier state:* `sessionStorage` forced a new sign-in in every tab, which broke the Shield → dashboard flows (found by S03/S08).
@@ -48,3 +50,5 @@ Scope: web sign-in, API authorization, extension pairing and tokens, service-to-
 | A3 | Medium (fixed) | Per-tab session storage broke the Shield → dashboard flows | moved to `localStorage` with cross-tab sync |
 | A4 | Low | The Shield token is memory-only (`chrome.storage.session`), so the user re-pairs after a browser restart | by design (no long-lived credential at rest); documented |
 | A5 | Low | No password reset or MFA flow | out of scope for the hackathon; recommended before production |
+| A6 | Medium | Email addresses are not verified (anyone can register an address they do not own) | needs an email provider (Resend + domain) and Convex Auth's email + password method |
+| A7 | Low | The raw `auth:signUpWithUsernamePassword` mutation stays public (the wrapper calls it), so a client could create an account without an email | such accounts are prompted in Settings to add one |

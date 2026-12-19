@@ -56,7 +56,7 @@ export default function AppShell({
   const router = useRouter();
   const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "degraded" | "offline">("checking");
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [user, setUser] = useState<{ username: string } | null>(null);
+  const [user, setUser] = useState<ReturnType<typeof currentUser>>(null);
   const [authChecked, setAuthChecked] = useState(false);
 
   // Protected route guard. Real authorization is enforced server-side (FastAPI + Convex);
@@ -189,8 +189,8 @@ export default function AppShell({
               API: {backendStatus}
             </span>
             {user && (
-              <span style={{ fontSize: 11, color: "#a09fa3" }} title="Signed in with Convex Auth">
-                {user.username}
+              <span style={{ fontSize: 11, color: "#a09fa3" }} title={`@${user.username}${user.email ? ` · ${user.email}` : ""}`}>
+                {user.name || user.username}
               </span>
             )}
             <button

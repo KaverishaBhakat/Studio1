@@ -27,8 +27,12 @@ export interface AuthTokens {
 
 export interface StoredAuth extends AuthTokens {
   username: string;
+  name?: string | null;
+  email?: string | null;
   accessExpiresAt: number;
 }
+
+type Profile = { username: string; name?: string | null; email?: string | null };
 
 export interface NoxisPrefs {
   language: "en" | "hi" | "bn";
@@ -66,8 +70,10 @@ async function convexCall<T>(kind: "query" | "mutation", path: string, args: Rec
   } catch {
     throw new AuthError("Authentication service unreachable.", "NETWORK_ERROR");
   }
-  const body = (await res.json().catch(() => ({}))) as { status?: string; value?: T; errorMessage?: string };
+  const body = (await res.json().catch(() => ({}))) as { status?: string; value?: T; errorMessage?: string; errorData?: { code?: string } };
   if (body.status !== "success") {
+    const code = body.errorData?.code;
+    if (code) throw new AuthError(AUTH_ERRORS[code] ?? `Request failed (${code}).`, code);
     const msg = body.errorMessage || `Convex ${kind} failed (${res.status})`;
     if (/unauth|not authenticated/i.test(msg)) throw new AuthError("Session expired. Sign in again.", "UNAUTHENTICATED");
     throw new AuthError(msg.replace(/\[Request ID: [^\]]+\]\s*/, "").split("\n")[0], "CONVEX_ERROR");
@@ -85,8 +91,8 @@ function readStore(): StoredAuth | null {
   }
 }
 
-function writeStore(username: string, tokens: AuthTokens): StoredAuth {
-  const stored: StoredAuth = { ...tokens, username, accessExpiresAt: jwtExp(tokens.accessToken) };
+function writeStore(profile: Profile, tokens: AuthTokens): StoredAuth {
+  const stored: StoredAuth = { ...tokens, ...profile, accessExpiresAt: jwtExp(tokens.accessToken) };
   window.localStorage.setItem(STORE_KEY, JSON.stringify(stored));
   window.dispatchEvent(new Event("noxis-auth"));
   return stored;
@@ -100,33 +106,70 @@ export function clearAuth(): void {
   window.dispatchEvent(new Event("noxis-auth"));
 }
 
-export function currentUser(): { username: string; userId: string } | null {
+export function currentUser(): { username: string; name: string | null; email: string | null; userId: string } | null {
   const s = readStore();
-  return s ? { username: s.username, userId: s.userId } : null;
+  return s ? { username: s.username, name: s.name ?? null, email: s.email ?? null, userId: s.userId } : null;
 }
 
 type AuthResult = { status?: string; tokens?: AuthTokens; userError?: { error?: string } };
 
 const AUTH_ERRORS: Record<string, string> = {
-  INVALID_CREDENTIALS: "Invalid username or password.",
-  ACCOUNT_EXISTS: "That username is already taken.",
+  INVALID_CREDENTIALS: "Incorrect username/email or password.",
+  USER_NOT_FOUND: "Incorrect username/email or password.",
   USERNAME_TAKEN: "That username is already taken.",
-  WEAK_PASSWORD: "Password is too weak (use at least 8 characters).",
+  USERNAME_TOO_SHORT: "Username is too short.",
+  USERNAME_TOO_LONG: "Username is too long.",
+  USERNAME_HAS_INVALID_CHARACTERS: "Username can use letters, digits, dot, dash and underscore.",
+  USERNAME_HAS_SURROUNDING_WHITESPACE: "Username cannot start or end with a space.",
+  EMAIL_TAKEN: "An account with that email already exists.",
+  INVALID_EMAIL: "Enter a valid email address.",
+  INVALID_NAME: "Enter your name (up to 80 characters).",
+  PASSWORD_TOO_SHORT: "Password is too short (use at least 8 characters).",
+  PASSWORD_TOO_LONG: "Password is too long.",
+  PASSWORD_TOO_COMMON: "That password is too common. Choose a less guessable one.",
+  PASSWORD_HAS_SURROUNDING_WHITESPACE: "Password cannot start or end with a space.",
   RATE_LIMITED: "Too many attempts. Wait a moment and try again.",
 };
 
-async function authenticate(mode: "signIn" | "signUp", username: string, password: string): Promise<StoredAuth> {
-  const path = mode === "signIn" ? "auth:signInWithUsernamePassword" : "auth:signUpWithUsernamePassword";
-  const r = await convexCall<AuthResult>("mutation", path, { username, password });
+async function finishAuth(r: AuthResult, fallback: Profile): Promise<StoredAuth> {
   if (!r?.tokens) {
     const code = r?.userError?.error ?? "AUTH_FAILED";
     throw new AuthError(AUTH_ERRORS[code] ?? `Authentication failed (${code}).`, code);
   }
-  return writeStore(username, r.tokens);
+  const stored = writeStore(fallback, r.tokens);
+  // Load the real profile (e.g. the username when the user signed in with an email address).
+  try {
+    const me = await convexCall<{ username: string | null; name: string | null; email: string | null } | null>("query", "users:me", {}, r.tokens.accessToken);
+    if (me) return writeStore({ username: me.username ?? fallback.username, name: me.name, email: me.email }, r.tokens);
+  } catch {
+    /* profile is cosmetic here; the session is valid */
+  }
+  return stored;
 }
 
-export const signIn = (u: string, p: string) => authenticate("signIn", u, p);
-export const signUp = (u: string, p: string) => authenticate("signUp", u, p);
+/** Sign in with a username or an email address. */
+export async function signIn(identifier: string, password: string): Promise<StoredAuth> {
+  const r = await convexCall<AuthResult>("mutation", "auth:signIn", { identifier: identifier.trim(), password });
+  return finishAuth(r, { username: identifier.trim() });
+}
+
+export async function signUp(p: { name: string; username: string; email: string; password: string }): Promise<StoredAuth> {
+  const r = await convexCall<AuthResult>("mutation", "auth:signUp", {
+    name: p.name.trim(),
+    username: p.username.trim(),
+    email: p.email.trim(),
+    password: p.password,
+  });
+  return finishAuth(r, { username: p.username.trim(), name: p.name.trim(), email: p.email.trim().toLowerCase() });
+}
+
+/** Re-read name/email after a profile change so the header stays current. */
+export async function refreshProfile(): Promise<void> {
+  const stored = readStore();
+  if (!stored) return;
+  const me = await convexQuery<{ username: string | null; name: string | null; email: string | null } | null>("users:me");
+  if (me) writeStore({ username: me.username ?? stored.username, name: me.name, email: me.email }, stored);
+}
 
 let refreshing: Promise<StoredAuth | null> | null = null;
 
@@ -135,7 +178,7 @@ async function refresh(stored: StoredAuth): Promise<StoredAuth | null> {
     const r = await convexCall<{ kind?: string; status?: string; tokens?: AuthTokens }>("mutation", "auth:refreshSession", {
       refreshToken: stored.refreshToken,
     });
-    if (r?.tokens) return writeStore(stored.username, r.tokens);
+    if (r?.tokens) return writeStore({ username: stored.username, name: stored.name, email: stored.email }, r.tokens);
     clearAuth();
     return null;
   } catch (e) {

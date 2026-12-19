@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { API, BENIGN_TEXT, SUSPICIOUS_TEXT, newUsername, signIn, signUp } from "./helpers";
+import { API, BENIGN_TEXT, SUSPICIOUS_TEXT, WEB, emailFor, newUsername, signIn, signUp } from "./helpers";
 
 // Real browser journeys against NOXIS Web -> NOXIS Core -> Convex. No mocks, no route interception.
 test.describe.configure({ mode: "serial" });
@@ -17,25 +17,29 @@ test("J01 sign up, onboarding, sign out, sign in, protected-route guard", async 
   username = await signUp(page, newUsername("e2eweb"));
   await page.getByRole("button", { name: /Skip|Continue|Save/ }).first().click();
   await page.waitForURL(/\/dashboard/);
-  await expect(page.getByText(username).first()).toBeVisible();
+  await expect(page.getByText("E2E Synthetic User").first()).toBeVisible();
 
   // Wrong password is rejected with a visible error and no session.
   await page.evaluate(() => localStorage.clear());
   await page.goto("/login");
-  await page.locator('input[name="username"]').fill(username);
+  await page.locator('input[name="identifier"]').fill(username);
   await page.locator('input[name="password"]').fill("definitely-wrong-password");
   await page.getByRole("button", { name: /Enter Command Center/ }).click();
   await expect(page.getByText(/invalid|incorrect|wrong/i).first()).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("noxis_auth_v1"))).toBeNull();
 
   await signIn(page, username);
+  // Sign-in also works with the account's email address.
+  await page.evaluate(() => localStorage.clear());
+  await signIn(page, emailFor(username));
+  await expect(page.getByText("E2E Synthetic User").first()).toBeVisible();
   // Open-redirect protection: an absolute next= is ignored.
   await page.evaluate(() => localStorage.clear());
   await page.goto("/login?next=https://evil.example/");
-  await page.locator('input[name="username"]').fill(username);
+  await page.locator('input[name="identifier"]').fill(username);
   await page.locator('input[name="password"]').fill("e2e-Synthetic-Pass-2026");
   await page.getByRole("button", { name: /Enter Command Center/ }).click();
-  await page.waitForURL(/localhost:3001\/dashboard/);
+  await page.waitForURL(`${WEB}/dashboard`);
 });
 
 async function sessionPage(): Promise<Page> {
@@ -86,7 +90,7 @@ test("J02b with Gemini consent: AI agents run, or their unavailability is disclo
   const usedGemini = await page.getByText(/· Gemini/).count();
   await page.goto(`/reports/${encodeURIComponent(scanId)}`);
   await expect(page.getByTestId("risk-band")).toHaveText(/^(MODERATE|HIGH|CRITICAL)$/, { timeout: 30_000 });
-  const disclosed = await page.getByText(/agent was unavailable|failed validation/).count();
+  const disclosed = await page.getByText(/agent was unavailable|failed validation|AI analysis was unavailable/).count();
   // Either Gemini contributed, or the report says which AI step was unavailable. Never silent.
   expect(usedGemini + disclosed).toBeGreaterThan(0);
   test.info().annotations.push({ type: "gemini", description: `agents using Gemini: ${usedGemini}; unavailable notices: ${disclosed}` });
@@ -194,9 +198,9 @@ test("J10 backend outage is surfaced, never shown as safe", async ({ request }) 
   // CORS: the API must answer the web origin explicitly (no wildcard with credentials).
   const pre = await request.fetch(`${API}/v1/scans`, {
     method: "OPTIONS",
-    headers: { Origin: "http://localhost:3001", "Access-Control-Request-Method": "POST" },
+    headers: { Origin: WEB, "Access-Control-Request-Method": "POST" },
   });
-  expect(pre.headers()["access-control-allow-origin"]).toBe("http://localhost:3001");
+  expect(pre.headers()["access-control-allow-origin"]).toBe(WEB);
   const evil = await request.fetch(`${API}/v1/scans`, {
     method: "OPTIONS",
     headers: { Origin: "https://evil.example", "Access-Control-Request-Method": "POST" },

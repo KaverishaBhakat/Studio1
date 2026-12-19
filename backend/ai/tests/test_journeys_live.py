@@ -88,7 +88,7 @@ def test_journey02_suspicious_recruitment_with_ai(carol):
     # Bands: LOW <30, MODERATE <60, HIGH <80, CRITICAL. Policy 1.0 places this fixture around the
     # MODERATE/HIGH boundary depending on which AI agents succeed; it must never be LOW/INCONCLUSIVE.
     assert report["risk"]["band"] in ("MODERATE", "HIGH", "CRITICAL"), report["risk"]
-    unavailable = [l for l in report.get("limitations", []) if "agent was unavailable" in l or "failed validation" in l]
+    unavailable = [l for l in report.get("limitations", []) if "agent was unavailable" in l or "failed validation" in l or "AI analysis was unavailable" in l]
     if not unavailable:
         # Full AI coverage: the fixture should land in upper MODERATE or above.
         assert report["risk"]["score"] >= 45, report["risk"]

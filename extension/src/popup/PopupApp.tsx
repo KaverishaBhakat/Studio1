@@ -10,7 +10,7 @@ import {
   SegmentedNavigation,
   SplitActionButton,
   StatusIndicator,
-} from "@fraudx/ui";
+} from "@noxis/ui";
 import { formatAgo, formatTime, getActiveTabInfo, openExtensionPage, openUrl, sendBgMessage } from "../shared/client";
 import { ExtensionState, ProtectionMode, ReputationEntry, VERDICT_LABEL } from "../shared/types";
 
@@ -243,10 +243,10 @@ export function PopupApp() {
         </BentoCard>
 
         <div className="fx-bento-grid">
-          <BentoCard surface="soft" onClick={() => void handleScanCurrent()}>
+          <BentoCard surface="soft" onClick={() => openExtensionPage(activeDomain ? `scanner.html?auto=1&url=${encodeURIComponent(activeUrl)}` : "scanner.html")}>
             <SectionLabel index="01" title="INTELLIGENCE" tone="light" />
-            <div className="fx-card-title">{scanning ? "Scanning…" : "Scan Website"}</div>
-            <p className="fx-card-sub">Reputation check</p>
+            <div className="fx-card-title">Deep Scan Website</div>
+            <p className="fx-card-sub">Content, TLS, domain age + AI</p>
           </BentoCard>
 
           <BentoCard surface="black" onClick={() => void handleToggleBlockCurrent()}>

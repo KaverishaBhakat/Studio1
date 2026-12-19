@@ -6,7 +6,7 @@ import {
   SectionLabel,
   SegmentedNavigation,
   SplitActionButton,
-} from "@fraudx/ui";
+} from "@noxis/ui";
 import { openExtensionPage, sendBgMessage } from "../shared/client";
 import { ExtensionSettings, ExtensionState, ProtectionMode } from "../shared/types";
 

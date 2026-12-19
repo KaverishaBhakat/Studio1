@@ -1,6 +1,7 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { requireRole, requireUserId } from "./lib/authz";
+import { normalizeEmail, normalizeName } from "./lib/profile";
 import { vRole } from "./schema";
 
 /** Convex Auth `createUser` callback for the username/password method. */
@@ -19,16 +20,40 @@ export const me = query({
     const userId = await requireUserId(ctx);
     const user = await ctx.db.get("users", userId);
     if (!user) return null;
-    return { userId, role: user.role, name: user.name ?? null, preferredLanguage: user.preferredLanguage ?? null };
+    return {
+      userId,
+      role: user.role,
+      name: user.name ?? null,
+      username: user.username ?? null,
+      email: user.email ?? null,
+      preferredLanguage: user.preferredLanguage ?? null,
+    };
   },
 });
 
 export const updateProfile = mutation({
-  args: { name: v.optional(v.string()), preferredLanguage: v.optional(v.union(v.literal("en"), v.literal("hi"), v.literal("bn"))) },
+  args: {
+    name: v.optional(v.string()),
+    email: v.optional(v.string()),
+    preferredLanguage: v.optional(v.union(v.literal("en"), v.literal("hi"), v.literal("bn"))),
+  },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
-    if (args.name !== undefined && args.name.length > 80) throw new Error("name too long");
-    await ctx.db.patch("users", userId, args);
+    const patch: { name?: string; email?: string; preferredLanguage?: "en" | "hi" | "bn" } = {};
+    if (args.preferredLanguage !== undefined) patch.preferredLanguage = args.preferredLanguage;
+    if (args.name !== undefined) {
+      const name = normalizeName(args.name);
+      if (!name) throw new ConvexError({ code: "INVALID_NAME" });
+      patch.name = name;
+    }
+    if (args.email !== undefined) {
+      const email = normalizeEmail(args.email);
+      if (!email) throw new ConvexError({ code: "INVALID_EMAIL" });
+      const other = await ctx.db.query("users").withIndex("by_email", (q) => q.eq("email", email)).first();
+      if (other && other._id !== userId) throw new ConvexError({ code: "EMAIL_TAKEN" });
+      patch.email = email;
+    }
+    await ctx.db.patch("users", userId, patch);
     return null;
   },
 });

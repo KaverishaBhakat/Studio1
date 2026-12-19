@@ -2,7 +2,7 @@ import { test, expect, chromium, type BrowserContext, type Page, type Worker } f
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { PASSWORD, newUsername, signUp } from "./helpers";
+import { PASSWORD, WEB, newUsername, signUp } from "./helpers";
 
 // NOXIS Shield loaded into real Chromium (MV3, unpacked). Requires a build whose dashboard URL is the
 // web app under test: E2E_EXTENSION_DIR (default: extension/dist-e2e, see scripts/test-all.sh).
@@ -114,7 +114,7 @@ test("S03 secure pairing: popup -> dashboard approval (signed-in user) -> PKCE e
 
 test("S04 a forged pairing message from a web page is ignored", async () => {
   const page = await context.newPage();
-  await page.goto("http://localhost:3001/login");
+  await page.goto(`${WEB}/login`);
   const result = await page.evaluate(
     () =>
       new Promise<string>((resolve) => {
@@ -137,6 +137,39 @@ test("S05 scan: Safe Browsing fixture is malicious, google.com is not-flagged (n
   expect(ok.verdict).toBe("no_threat_detected");
   const priv = await send<{ verdict: string }>("SCAN_URL", { url: "http://192.168.1.1/admin", fresh: true });
   expect(priv.verdict).toBe("unknown");
+});
+
+test("S05b deep scan: server-side page analysis dashboard (Google's harmless Safe Browsing test page, example.com)", async () => {
+  // NOXIS Core fetches these pages on the server; the browser under test never loads them.
+  const scanner = await context.newPage();
+  await scanner.goto(`chrome-extension://${extId}/scanner.html?auto=1&url=${encodeURIComponent("http://testsafebrowsing.appspot.com/s/phishing.html")}`);
+  await expect(scanner.getByTestId("deep-verdict")).toHaveText(/DANGEROUS/, { timeout: 90_000 });
+  await expect(scanner.getByTestId("deep-verdict-text")).toContainText("Do not visit");
+  await expect(scanner.getByText("RISK BY CATEGORY")).toBeVisible();
+
+  await scanner.getByLabel("Website address").fill("example.com");
+  await scanner.getByRole("button", { name: /Deep scan website/ }).click();
+  await expect(scanner.getByTestId("deep-verdict")).toHaveText(/LIKELY SAFE|CAUTION/, { timeout: 90_000 });
+  await expect(scanner.getByText("CONNECTION & CERTIFICATE")).toBeVisible();
+  await expect(scanner.getByText("Valid certificate")).toBeVisible();
+  await scanner.setViewportSize({ width: 1100, height: 2400 });
+  await scanner.screenshot({ path: "results/deep-scan-dashboard.png" });
+
+  const report = await send<{ verdict: string; categories: unknown[]; page: unknown }>("DEEP_SCAN_URL", { url: "http://127.0.0.1:8000/health" }).catch((e: Error) => e);
+  if (!(report instanceof Error)) expect(report.page).toBeNull(); // internal targets are never fetched
+  await scanner.close();
+});
+
+test("S05c message analysis in the scanner returns the investigation result inline", async () => {
+  const scanner = await context.newPage();
+  await scanner.goto(`chrome-extension://${extId}/scanner.html`);
+  await scanner.getByRole("tab", { name: "MESSAGE / TEXT" }).click();
+  await scanner.getByLabel("Message text").fill(
+    "URGENT: Your SBI account will be blocked within 24 hours. Update KYC now at http://sbi-kyc-update.test/verify and share the OTP to avoid suspension."
+  );
+  await scanner.getByRole("button", { name: /Analyse message/ }).click();
+  await expect(scanner.getByTestId("text-risk-band")).toHaveText(/(MODERATE|HIGH|CRITICAL) RISK/, { timeout: 150_000 });
+  await scanner.close();
 });
 
 test("S06 manual block uses a real DNR redirect; unblock restores navigation", async () => {

@@ -21,6 +21,7 @@ NOXIS Web and NOXIS Shield call NOXIS Core (FastAPI) for all analysis. NOXIS Web
 | `GET /health` | public | liveness |
 | `GET /ready` | public | Convex reachable and functions deployed, Gemini, reputation providers, privacy engine, job backlog |
 | `GET /version` | public | build info |
+| `POST /v1/url/deep-scan` | user, extension (`url:check`) | fetch the page **on the server** (user-initiated only, never on navigation), analyse TLS, redirects, RDAP domain age, forms, scripts, scam wording, reputation (Safe Browsing + VirusTotal report lookup + reviewed feed) and a Gemini assessment. Returns verdict `dangerous / suspicious / caution / likely_safe / unknown`, risk and safety scores, per-category risk, signals and limitations. 12/min per user; cached 10 min per URL. |
 | `POST /v1/scans` | user, extension (`scan:create`) | create an investigation (JSON or multipart image). Returns `202 {scanId}`. Text is redacted before storage or AI. |
 | `GET /v1/scans?cursor=&limit=` | user | own history (paginated) |
 | `GET /v1/scans/{id}` | user (owner) | status, attempt, input type |
@@ -30,7 +31,7 @@ NOXIS Web and NOXIS Shield call NOXIS Core (FastAPI) for all analysis. NOXIS Web
 | `DELETE /v1/scans/{id}` | user (owner) | delete scan and derived data |
 | `POST /v1/url/check` | user, extension (`url:check`) | quick reputation check (≤2 s budget, never waits on AI) |
 | `GET /v1/threat-feed?since=` | user, extension (`feed:read`) | reviewer-approved indicators only |
-| `POST /v1/extension/pairing` | user only | issue an 8-character one-time code bound to a PKCE S256 challenge (5 min, single use, hashed at rest) |
+| `POST /v1/extension/pairing` | user only | issue an 8-character one-time code bound to a PKCE S256 challenge (10 min, single use, hashed at rest) |
 | `POST /v1/extension/pair` | public, rate-limited 10/min/IP | exchange code + verifier for an extension token and device session |
 | `POST /v1/extension/session` | user only | direct session creation (used by tests and tooling) |
 | `POST /v1/extension/refresh` | extension | rotate the token for the same session |

@@ -1,4 +1,4 @@
-# FRAUDX API reference
+# NOXIS API reference
 
 Base URL: the FastAPI service (`BACKEND_URL`). Interactive docs at `/docs` exist only outside production. All bodies are JSON unless stated.
 

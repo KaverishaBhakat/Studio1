@@ -149,6 +149,7 @@ def create_app() -> FastAPI:
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
         fields = [".".join(str(p) for p in e["loc"][1:]) for e in exc.errors()][:10]
+        logger.info("request validation failed on %s: fields=%s types=%s", request.url.path, fields, [e.get("type") for e in exc.errors()][:10])
         return envelope(request, 422, "INVALID_REQUEST", "Request validation failed", {"fields": fields})
 
     @app.exception_handler(StarletteHTTPException)

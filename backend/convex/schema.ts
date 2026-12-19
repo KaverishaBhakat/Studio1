@@ -64,10 +64,12 @@ export default defineSchema({
   users: defineTable({
     username: v.optional(v.string()),
     name: v.optional(v.string()),
+    /** Lower-cased. Unique (enforced in auth:signUp / users:updateProfile). Not yet verified by email link. */
+    email: v.optional(v.string()),
     role: vRole,
     preferredLanguage: v.optional(v.string()),
     createdAt: v.number(),
-  }),
+  }).index("by_email", ["email"]),
 
   scans: defineTable({
     ownerId: v.id("users"),

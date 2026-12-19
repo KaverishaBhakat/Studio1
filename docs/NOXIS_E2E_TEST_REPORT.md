@@ -86,3 +86,34 @@ LIVE_PROVIDERS=1 NOXIS_CONVEX=cloud WEB_PORT=3001 scripts/test-all.sh   # adds r
 ```
 
 Playwright traces and screenshots for failures are written to `e2e/results/` (gitignored).
+
+## Re-run after the auth change (2026-12-19, afternoon, web :3000 / API :8000 / cloud Convex)
+
+**Gemini key status:** Google now rejects the configured `GEMINI_API_KEY` ("API key not valid", HTTP 401 on every call). It worked in the morning run, and `backend/ai/.env` is unchanged, so the key was most likely revoked or deleted on Google's side. Tests that need Gemini are BLOCKED until a new key is set. All other tests ran.
+
+| Suite / test | Status | Note |
+|---|---|---|
+| Unit tests (now 109, incl. `test_gemini_outage_is_disclosed_per_agent`) | PASS | |
+| New auth tests `test_auth_live.py` (sign-up with name/username/email, sign-in by username or email, duplicates, enumeration, profile email uniqueness) | PASS (5/5) | |
+| Live integration + journeys | PASS 40, BLOCKED 4 | the 4 are `test_vector_search_retrieval` cases, which need Gemini embeddings |
+| Extension S01–S10 | PASS (10/10) | after fixing a hard-coded `localhost:3001` in S04 |
+| Web J01 (incl. sign-in by email), J02, J02b, J03–J06, J08–J10 | PASS | J02b passed through the new per-agent "AI analysis was unavailable" disclosure |
+| Web J07 (multilingual semantic search) | BLOCKED | Gemini embeddings. The page now shows a readable "semantic search unavailable" notice. |
+
+To unblock: create a new key in Google AI Studio, put it in `backend/ai/.env` as `GEMINI_API_KEY`, restart NOXIS Core, and check that `scripts/health-check.sh` shows `Gemini: ok`.
+
+## Site scanner and pairing TTL (2026-12-19, evening, web :3000 / API :8000 / cloud Convex)
+
+The Gemini key in `backend/ai/.env` was replaced during this pass; `/ready` now reports `gemini: ok`.
+
+| Suite | Tests | Result |
+|---|---|---|
+| Core unit tests (`-m "not integration"`, includes the Gemini live-provider checks) | 148 (2 skipped by marker) | PASS |
+| of which site inspector (`test_site_inspector.py`) | 33 | PASS |
+| Deep-scan + auth live API tests (`test_deep_scan_live.py`, `test_auth_live.py`) | 9 | PASS |
+| NOXIS Shield browser tests (`extension.spec.ts`, incl. new S05b, S05c) | 12 | PASS |
+| Secret scan, web and Shield typechecks | 3 | PASS |
+
+Real-site spot check with Gemini: onlinesbi.sbi (redirects to sbi.bank.in), github.com and paytm.com → LIKELY SAFE, with the AI agreeing at 0.90–0.95 confidence; Google's Safe Browsing test page → DANGEROUS (risk 95, AI agrees). The first pass (deterministic only) flagged SBI and GitHub as CAUTION from body brand mentions and safety-notice wording. That was fixed (bug log #31–32) and covered by regression tests, as was Gemini labelling SBI as "impersonating" itself on its own domain.
+
+NOT RUN in this pass: web journeys (`web.spec.ts`) and the full integration suite. The only web change is one line of help text.

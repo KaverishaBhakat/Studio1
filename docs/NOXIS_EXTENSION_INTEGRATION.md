@@ -12,6 +12,8 @@ Chrome MV3 extension (`extension/`). It is built with `npm run build` (tsc + Vit
 | S02 | Unpaired: URL checks never return "no threat" |
 | S03 | Pairing: popup **Connect Account** → dashboard tab → user approves → code delivered through the content-script bridge → PKCE exchange → popup shows "Connected". Token is in `chrome.storage.session` only. |
 | S04 | A page posting a forged pairing message is ignored |
+| S05b | Scanner deep scan: Google's Safe Browsing test page → DANGEROUS ("Do not visit"); example.com → valid certificate, LIKELY SAFE / CAUTION; internal targets never fetched |
+| S05c | Scanner message mode returns the investigation band inline |
 | S05 | Safe Browsing fixture → `malicious`; google.com → `no_threat_detected`; private IP → `unknown` |
 | S06 | Manual block creates a DNR `redirect` rule. Navigation to the domain or any subdomain lands on `warning.html` before any request; unblock restores navigation. |
 | S07 | Automatic mode enforces only reviewed `VERIFIED_MALICIOUS` feed indicators (`careers-tcs-offer.test`). The pending indicator is never shipped. Smart mode does not auto-block. |
@@ -37,6 +39,14 @@ Chrome MV3 extension (`extension/`). It is built with `npm run build` (tsc + Vit
 - **Messages.** Content scripts may only send `CHECK_LINK`, `GET_LINK_POLICY` and `PAIRING_CODE_RECEIVED`. Everything else must come from an extension page.
 - **History** stores URLs with query strings stripped.
 - **Manifest.** MV3, `minimum_chrome_version` 116, CSP `script-src 'self'; object-src 'self'`. Web-accessible resources are limited to `warning.html` and `assets/*`.
+
+## Site scanner (`scanner.html`)
+
+Opened from the popup's **Deep Scan Website** card (current tab, runs automatically) or from History, Settings and the warning page.
+
+- **Website.** `DEEP_SCAN_URL` → `POST /v1/url/deep-scan`. NOXIS Core fetches the page; the browser never loads it. The dashboard shows a safety gauge, risk per category (hatched = check unavailable, never counted as safe), warning signals with quoted evidence, the Gemini assessment, connection and certificate, domain age and registrar, threat intelligence, page content and link mix, the data the page asks for (password, OTP, card, Aadhaar/PAN fields and where forms submit) and scam-pattern wording. Actions: block the domain (DNR) or open a full investigation.
+- **Message / text.** Creates a full investigation (`POST /v1/scans`, optional Gemini consent, text redacted first) and polls `GET /v1/scans/{id}/report` via `GET_SCAN_REPORT`, showing the band, findings and actions inline.
+- Without a working Gemini key the result uses the deterministic checks and says so in the AI panel and in Limitations.
 
 ## Verdict vocabulary
 
