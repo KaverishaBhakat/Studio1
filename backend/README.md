@@ -1,4 +1,4 @@
-# FRAUDX backend
+# NOXIS backend
 
 **Detect. Protect. Prevent.** Agentic digital trust and safety backend: investigates suspicious messages, screenshots, QR codes and URLs, explains the evidence, protects users through a browser extension contract, and guides them through incident response.
 

@@ -1,4 +1,4 @@
-# FRAUDX backend security
+# NOXIS backend security
 
 This describes the controls implemented in `backend/` and their known limits. It is not a compliance certification; FRAUDX does not claim conformance with any regulation or standard.
 

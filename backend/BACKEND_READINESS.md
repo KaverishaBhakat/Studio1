@@ -1,4 +1,4 @@
-# FRAUDX backend readiness
+# NOXIS backend readiness
 
 Last verified: 2026-12-18, on macOS, Python 3.13.5, Convex 1.52 local deployment (anonymous mode), FastAPI running locally.
 

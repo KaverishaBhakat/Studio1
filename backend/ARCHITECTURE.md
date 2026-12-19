@@ -1,4 +1,4 @@
-# FRAUDX backend architecture
+# NOXIS backend architecture
 
 ## Components
 

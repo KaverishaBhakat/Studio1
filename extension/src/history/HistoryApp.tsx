@@ -4,7 +4,7 @@ import {
   DotMatrixHeading,
   Logo,
   SectionLabel,
-} from "@fraudx/ui";
+} from "@noxis/ui";
 import { formatTime, openExtensionPage, sendBgMessage } from "../shared/client";
 import { ExtensionState, VERDICT_LABEL } from "../shared/types";
 

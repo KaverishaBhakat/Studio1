@@ -6,7 +6,7 @@ import {
   Logo,
   SectionLabel,
   SplitActionButton,
-} from "@fraudx/ui";
+} from "@noxis/ui";
 import { openExtensionPage, sendBgMessage } from "../shared/client";
 import { ExtensionState, ReputationEntry, VERDICT_LABEL } from "../shared/types";
 

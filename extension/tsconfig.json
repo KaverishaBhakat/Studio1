@@ -13,8 +13,8 @@
     "isolatedModules": true,
     "baseUrl": ".",
     "paths": {
-      "@fraudx/ui": ["./src/ui/components/index.ts"],
-      "@fraudx/ui/*": ["./src/ui/*"]
+      "@noxis/ui": ["./src/ui/components/index.ts"],
+      "@noxis/ui/*": ["./src/ui/*"]
     }
   },
   "include": ["src"]

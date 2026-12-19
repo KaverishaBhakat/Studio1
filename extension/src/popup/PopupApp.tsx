@@ -10,7 +10,7 @@ import {
   SegmentedNavigation,
   SplitActionButton,
   StatusIndicator,
-} from "@fraudx/ui";
+} from "@noxis/ui";
 import { formatAgo, formatTime, getActiveTabInfo, openExtensionPage, openUrl, sendBgMessage } from "../shared/client";
 import { ExtensionState, ProtectionMode, ReputationEntry, VERDICT_LABEL } from "../shared/types";
 
