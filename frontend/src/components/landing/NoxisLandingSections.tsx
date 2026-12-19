@@ -143,6 +143,31 @@ const FAQ_ITEMS = [
   },
 ];
 
+function BotanicalSpecimen({
+  src,
+  alt,
+  code,
+  tone,
+}: {
+  src: string;
+  alt: string;
+  code: string;
+  tone: "dark" | "light";
+}) {
+  return (
+    <div className={`nx-specimen ${tone === "dark" ? "nx-specimen--dark" : "nx-specimen--light"}`}>
+      <div style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <span className={`nx-tag ${tone === "light" ? "nx-tag--light" : ""}`}>{code}</span>
+        <span style={{ fontSize: 10, letterSpacing: "0.14em", opacity: 0.55 }}>NOXIS // FLORA</span>
+      </div>
+      <img src={src} alt={alt} className="nx-specimen__img" />
+      <div style={{ width: "100%", fontSize: 10, letterSpacing: "0.12em", opacity: 0.5, textAlign: "right" }}>
+        MONOCHROME STUDY
+      </div>
+    </div>
+  );
+}
+
 export default function NoxisLandingSections() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [scenarioIdx, setScenarioIdx] = useState(0);
@@ -207,6 +232,26 @@ export default function NoxisLandingSections() {
         card.addEventListener("mouseenter", onEnter);
         card.addEventListener("mouseleave", onLeave);
       });
+
+      // Gentle bidirectional scroll parallax on botanical specimen art
+      const specimens = gsap.utils.toArray<HTMLElement>(".nx-specimen__img", root);
+      specimens.forEach((img) => {
+        gsap.fromTo(
+          img,
+          { y: 20, rotate: -2 },
+          {
+            y: -20,
+            rotate: 2,
+            ease: "none",
+            scrollTrigger: {
+              trigger: img,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: true,
+            },
+          }
+        );
+      });
     }, root);
 
     return () => ctx.revert();
@@ -227,55 +272,58 @@ export default function NoxisLandingSections() {
 
   return (
     <div ref={rootRef}>
-      {/* 01 / THE UNKNOWN */}
+      {/* 01 / THE UNKNOWN — Left: Cards, Right: Ink Poppy */}
       <section className="nx-section-dark" id="unknown">
         <div className="nx-wrap">
           <p className="nx-eyebrow">01 / THE UNKNOWN</p>
           <DotMatrix as="h2" wrap text="Not everything is what it seems." className="nx-heading-dots" />
           <p className="nx-lead">
-            Digital deception hides inside familiar messages, trusted-looking websites, recruitment
-            offers, payment requests and everyday conversations. NOXIS helps uncover the evidence
-            behind suspicious interactions before trust becomes a vulnerability.
+            Deception hides in everyday messages, links, and payment requests. NOXIS surfaces the evidence first.
           </p>
 
-          <div className="nx-grid-12">
-            <div className="nx-bento nx-bento--dark nx-bento--has-glitter nx-col-3">
-              <span className="nx-tag">01 — PHISHING</span>
-              <h3 className="nx-card-h">Familiar appearance. Hidden intent.</h3>
-              <p className="nx-card-p">
-                Synthetic lure: <code>login-verify.example</code> mimicking a trusted portal.
-              </p>
-              <DitherCanvas mode="dissolve" className="nx-bento__glitter" columns={32} />
+          <div className="nx-grid-12" style={{ alignItems: "stretch" }}>
+            <div className="nx-col-7">
+              <div className="nx-grid-12">
+                <div className="nx-bento nx-bento--dark nx-bento--has-glitter nx-col-6">
+                  <span className="nx-tag">01 — PHISHING</span>
+                  <h3 className="nx-card-h">Familiar look. Hidden intent.</h3>
+                  <p className="nx-card-p">Lookalike login portals flagged before credentials are entered.</p>
+                  <DitherCanvas mode="dissolve" className="nx-bento__glitter" columns={38} />
+                </div>
+                <div className="nx-bento nx-bento--charcoal nx-bento--has-glitter nx-col-6">
+                  <span className="nx-tag">02 — SOCIAL</span>
+                  <h3 className="nx-card-h">Trust, weaponized.</h3>
+                  <p className="nx-card-p">Urgency and authority lures exposed with clear indicators.</p>
+                  <DitherCanvas mode="dissolve" className="nx-bento__glitter" columns={38} />
+                </div>
+                <div className="nx-bento nx-bento--dark nx-bento--has-glitter nx-col-6">
+                  <span className="nx-tag">03 — FINANCIAL</span>
+                  <h3 className="nx-card-h">One request. Real impact.</h3>
+                  <p className="nx-card-p">Payment demands and QR lures inspected safely.</p>
+                  <DitherCanvas mode="dissolve" className="nx-bento__glitter" columns={38} />
+                </div>
+                <div className="nx-bento nx-bento--charcoal nx-bento--has-glitter nx-col-6">
+                  <span className="nx-tag">04 — IDENTITY</span>
+                  <h3 className="nx-card-h">Verify the claim.</h3>
+                  <p className="nx-card-p">Claimed brands checked against sender domains.</p>
+                  <DitherCanvas mode="dissolve" className="nx-bento__glitter" columns={38} />
+                </div>
+              </div>
             </div>
-            <div className="nx-bento nx-bento--charcoal nx-bento--has-glitter nx-col-3">
-              <span className="nx-tag">02 — SOCIAL ENGINEERING</span>
-              <h3 className="nx-card-h">Trust, weaponized.</h3>
-              <p className="nx-card-p">
-                Urgency, authority impersonation, and artificial deadlines engineered to bypass review.
-              </p>
-              <DitherCanvas mode="dissolve" className="nx-bento__glitter" columns={32} />
-            </div>
-            <div className="nx-bento nx-bento--dark nx-bento--has-glitter nx-col-3">
-              <span className="nx-tag">03 — FINANCIAL FRAUD</span>
-              <h3 className="nx-card-h">One request. Real consequences.</h3>
-              <p className="nx-card-p">
-                Synthetic payment demand & unverified QR refund requests inspected before transfer.
-              </p>
-              <DitherCanvas mode="dissolve" className="nx-bento__glitter" columns={32} />
-            </div>
-            <div className="nx-bento nx-bento--charcoal nx-bento--has-glitter nx-col-3">
-              <span className="nx-tag">04 — IDENTITY IMPERSONATION</span>
-              <h3 className="nx-card-h">Verify the claim.</h3>
-              <p className="nx-card-p">
-                Claimed organization compared against sender domain and public evidence.
-              </p>
-              <DitherCanvas mode="dissolve" className="nx-bento__glitter" columns={32} />
+
+            <div className="nx-col-5" style={{ display: "flex" }}>
+              <BotanicalSpecimen
+                src="/images/NOXIS-botanical-assets/ink-poppy.png"
+                alt="Monochrome ink poppy illustration"
+                code="SPECIMEN 01 // INK POPPY"
+                tone="dark"
+              />
             </div>
           </div>
         </div>
       </section>
 
-      {/* 02 / THE NOXIS ECOSYSTEM */}
+      {/* 02 / THE NOXIS ECOSYSTEM — Left: Lotus Bloom, Right: Cards */}
       <section className="nx-section-light" id="ecosystem">
         <div className="nx-wrap">
           <p className="nx-eyebrow nx-eyebrow--light">02 / THE NOXIS ECOSYSTEM</p>
@@ -284,91 +332,98 @@ export default function NoxisLandingSections() {
             Six tightly integrated modules sharing one monochromatic intelligence architecture.
           </p>
 
-          <div className="nx-grid-12">
-            <div className="nx-bento nx-bento--dark nx-bento--has-glitter nx-col-7">
-              <span className="nx-tag nx-tag--orange">NOXIS CORE</span>
-              <h3 className="nx-card-h">Multiple agents. One intelligence.</h3>
-              <p className="nx-card-p">
-                Specialized LangGraph agents analyze suspicious content in parallel, aggregate
-                evidence packets, and run a deterministic risk policy.
-              </p>
-              <Link href="/scanner" className="nx-btn-dark" style={{ width: "fit-content", position: "relative", zIndex: 2 }}>
-                <span className="nx-btn-dark__sq"><Chevron /></span>
-                <span>Open Scanner</span>
-              </Link>
-              <DitherCanvas mode="dissolve" className="nx-bento__glitter" columns={52} />
+          <div className="nx-grid-12" style={{ alignItems: "stretch" }}>
+            <div className="nx-col-4" style={{ display: "flex" }}>
+              <BotanicalSpecimen
+                src="/images/NOXIS-botanical-assets/lotus-bloom.png"
+                alt="Monochrome lotus bloom illustration"
+                code="SPECIMEN 02 // LOTUS BLOOM"
+                tone="light"
+              />
             </div>
+            <div className="nx-col-8">
+              <div className="nx-grid-12">
+                <div className="nx-bento nx-bento--dark nx-bento--has-glitter nx-col-6">
+                  <span className="nx-tag nx-tag--orange">NOXIS CORE</span>
+                  <h3 className="nx-card-h">Multiple agents. One intelligence.</h3>
+                  <p className="nx-card-p">Parallel LangGraph agents and deterministic risk policy.</p>
+                  <Link href="/scanner" className="nx-btn-dark" style={{ width: "fit-content", position: "relative", zIndex: 2 }}>
+                    <span className="nx-btn-dark__sq"><Chevron /></span>
+                    <span>Open Scanner</span>
+                  </Link>
+                  <DitherCanvas mode="dissolve" className="nx-bento__glitter" columns={42} />
+                </div>
 
-            <div className="nx-bento nx-bento--white nx-col-5">
-              <span className="nx-tag nx-tag--light">NOXIS SHIELD</span>
-              <h3 className="nx-card-h">Defense beyond detection.</h3>
-              <p className="nx-card-p">
-                Chrome Manifest V3 protection combining DNR blocking, smart link inspection, and
-                personal blocking rules.
-              </p>
-              <Link href="/protection" className="nx-btn-light" style={{ width: "fit-content" }}>
-                <span className="nx-btn-light__sq"><Chevron /></span>
-                <span>Manage Shield</span>
-              </Link>
-            </div>
+                <div className="nx-bento nx-bento--white nx-col-6">
+                  <span className="nx-tag nx-tag--light">NOXIS SHIELD</span>
+                  <h3 className="nx-card-h">Defense beyond detection.</h3>
+                  <p className="nx-card-p">Chrome MV3 DNR blocking, link inspection, and local rules.</p>
+                  <Link href="/protection" className="nx-btn-light" style={{ width: "fit-content" }}>
+                    <span className="nx-btn-light__sq"><Chevron /></span>
+                    <span>Manage Shield</span>
+                  </Link>
+                </div>
 
-            <div className="nx-bento nx-bento--soft nx-col-4">
-              <span className="nx-tag nx-tag--light">NOXIS INTEL</span>
-              <h3 className="nx-card-h">Intelligence that connects.</h3>
-              <p className="nx-card-p">
-                Search reviewed scam patterns, threat indicators, and source provenance.
-              </p>
-              <Link href="/intelligence" style={{ fontSize: 12, fontWeight: 600 }}>
-                Explore Intel →
-              </Link>
-            </div>
+                <div className="nx-bento nx-bento--soft nx-col-4">
+                  <span className="nx-tag nx-tag--light">NOXIS INTEL</span>
+                  <h3 className="nx-card-h">Intelligence that connects.</h3>
+                  <Link href="/intelligence" style={{ fontSize: 12, fontWeight: 600 }}>Explore Intel →</Link>
+                </div>
 
-            <div className="nx-bento nx-bento--dark nx-bento--has-glitter nx-col-4">
-              <span className="nx-tag">NOXIS NEXUS</span>
-              <h3 className="nx-card-h">Every connection tells a story.</h3>
-              <p className="nx-card-p">
-                Explore relationships between domains, reviewed patterns, and campaign candidates.
-              </p>
-              <Link href="/campaigns" style={{ fontSize: 12, fontWeight: 600, color: "var(--orange)", position: "relative", zIndex: 2 }}>
-                Open Nexus Graph →
-              </Link>
-              <DitherCanvas mode="dissolve" className="nx-bento__glitter" columns={36} />
-            </div>
+                <div className="nx-bento nx-bento--dark nx-bento--has-glitter nx-col-4">
+                  <span className="nx-tag">NOXIS NEXUS</span>
+                  <h3 className="nx-card-h">Every connection tells a story.</h3>
+                  <Link href="/campaigns" style={{ fontSize: 12, fontWeight: 600, color: "var(--orange)", position: "relative", zIndex: 2 }}>
+                    Open Nexus →
+                  </Link>
+                  <DitherCanvas mode="dissolve" className="nx-bento__glitter" columns={32} />
+                </div>
 
-            <div className="nx-bento nx-bento--tile nx-col-4">
-              <span className="nx-tag nx-tag--light">NOXIS VEIL & RECOVERY</span>
-              <h3 className="nx-card-h">Secrets stay yours. Act fast.</h3>
-              <p className="nx-card-p">
-                Automatic OTP/API-key redaction before AI calls, plus guided incident checklists.
-              </p>
-              <div style={{ display: "flex", gap: 14, fontSize: 12, fontWeight: 600 }}>
-                <Link href="/privacy">Veil →</Link>
-                <Link href="/incidents">Recovery →</Link>
+                <div className="nx-bento nx-bento--tile nx-col-4">
+                  <span className="nx-tag nx-tag--light">VEIL & RECOVERY</span>
+                  <h3 className="nx-card-h">Secrets stay yours.</h3>
+                  <div style={{ display: "flex", gap: 12, fontSize: 12, fontWeight: 600 }}>
+                    <Link href="/privacy">Veil →</Link>
+                    <Link href="/incidents">Recovery →</Link>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 03 / BEYOND THE SURFACE */}
+      {/* 03 / BEYOND THE SURFACE — Left: Cards, Right: Ginkgo Leaves */}
       <section className="nx-section-dark">
         <div className="nx-wrap">
           <p className="nx-eyebrow">03 / BEYOND THE SURFACE</p>
           <DotMatrix as="h2" wrap text="Look deeper. Understand more." className="nx-heading-dots" />
-          <div className="nx-grid-12">
-            {[
-              { title: "Multimodal Intelligence", body: "Text, URLs, screenshots, emails, QR codes, and recruitment messages." },
-              { title: "Explainable Risk Engine", body: "Deterministic score contributions, evidence coverage, and uncertainty — never ungrounded probabilities." },
-              { title: "Identity Consistency", body: "Compares claimed organization against sender and website domains." },
-              { title: "Multilingual Guidance", body: "Supports English, Hindi, and Bengali guidance workflows." },
-              { title: "Semantic Threat Memory", body: "Convex Vector Search retrieves similar reviewed scam patterns." },
-              { title: "Offline Browser Defense", body: "Local DNR blocklists continue enforcing even when the backend is offline." },
-            ].map((item) => (
-              <div key={item.title} className="nx-bento nx-bento--charcoal nx-col-4">
-                <h3 className="nx-card-h">{item.title}</h3>
-                <p className="nx-card-p">{item.body}</p>
+          <div className="nx-grid-12" style={{ alignItems: "stretch" }}>
+            <div className="nx-col-8">
+              <div className="nx-grid-12">
+                {[
+                  { title: "Multimodal Intelligence", body: "Text, URLs, screenshots, emails, QR codes, and recruitment offers." },
+                  { title: "Explainable Risk Engine", body: "Deterministic score contributions and coverage — never ungrounded guesses." },
+                  { title: "Identity Consistency", body: "Claimed organization compared against sender and website domains." },
+                  { title: "Multilingual Guidance", body: "Supports English, Hindi, and Bengali guidance workflows." },
+                  { title: "Semantic Threat Memory", body: "Convex Vector Search retrieves similar reviewed scam patterns." },
+                  { title: "Offline Browser Defense", body: "Local DNR blocklists continue enforcing when the backend is offline." },
+                ].map((item) => (
+                  <div key={item.title} className="nx-bento nx-bento--charcoal nx-col-6">
+                    <h3 className="nx-card-h">{item.title}</h3>
+                    <p className="nx-card-p">{item.body}</p>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
+            <div className="nx-col-4" style={{ display: "flex" }}>
+              <BotanicalSpecimen
+                src="/images/NOXIS-botanical-assets/ginkgo-leaves.png"
+                alt="Monochrome ginkgo leaves illustration"
+                code="SPECIMEN 03 // GINKGO LEAVES"
+                tone="dark"
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -458,7 +513,7 @@ export default function NoxisLandingSections() {
         </div>
       </section>
 
-      {/* 05 / THE INTELLIGENCE ENGINE */}
+      {/* 05 / THE INTELLIGENCE ENGINE — Left: Eucalyptus Branch, Right: LangGraph Nodes */}
       <section className="nx-section-dark">
         <div className="nx-wrap">
           <p className="nx-eyebrow">05 / THE INTELLIGENCE ENGINE</p>
@@ -467,31 +522,46 @@ export default function NoxisLandingSections() {
             Mirrors the actual LangGraph execution pipeline in <code>backend/ai/app/graph/workflow.py</code>.
           </p>
 
-          <div className="nx-grid-12">
-            {[
-              "01 / MULTIMODAL INPUT",
-              "02 / PRIVACY GATEWAY",
-              "03 / EXTRACTION AGENT",
-              "04 / PARALLEL AGENTS (Social, Financial, Domain, Reputation, Privacy, Retrieval)",
-              "05 / EVIDENCE AGGREGATION",
-              "06 / DETERMINISTIC RISK ENGINE",
-              "07 / SYNTHESIS + CRITIC",
-              "08 / STRUCTURED TRUST REPORT",
-            ].map((node, i) => (
-              <div
-                key={node}
-                className={`nx-bento ${i === 3 ? "nx-bento--dark nx-col-12" : "nx-bento--charcoal nx-col-4"}`}
-                style={i === 3 ? { borderColor: "var(--orange)" } : undefined}
-              >
-                <span className={`nx-tag ${i === 3 ? "nx-tag--orange" : ""}`}>LANGGRAPH NODE</span>
-                <p style={{ fontSize: 13, fontWeight: 600 }}>{node}</p>
+          <div className="nx-grid-12" style={{ alignItems: "stretch" }}>
+            <div className="nx-col-4" style={{ display: "flex" }}>
+              <BotanicalSpecimen
+                src="/images/NOXIS-botanical-assets/eucalyptus-branch.png"
+                alt="Monochrome eucalyptus branch illustration"
+                code="SPECIMEN 04 // EUCALYPTUS"
+                tone="dark"
+              />
+            </div>
+            <div className="nx-col-8">
+              <div className="nx-grid-12">
+                {[
+                  "01 / MULTIMODAL INPUT",
+                  "02 / PRIVACY GATEWAY",
+                  "03 / EXTRACTION AGENT",
+                  "04 / PARALLEL AGENTS (Social, Financial, Domain, Reputation, Privacy, Retrieval)",
+                  "05 / EVIDENCE AGGREGATION",
+                  "06 / DETERMINISTIC RISK ENGINE",
+                  "07 / SYNTHESIS + CRITIC",
+                  "08 / STRUCTURED TRUST REPORT",
+                ].map((node, i) => (
+                  <div
+                    key={node}
+                    className={`nx-bento ${i === 3 ? "nx-bento--dark nx-col-12" : "nx-bento--charcoal nx-col-6"}`}
+                    style={{
+                      minHeight: "auto",
+                      ...(i === 3 ? { borderColor: "var(--orange)" } : {}),
+                    }}
+                  >
+                    <span className={`nx-tag ${i === 3 ? "nx-tag--orange" : ""}`}>LANGGRAPH NODE</span>
+                    <p style={{ fontSize: 13, fontWeight: 600 }}>{node}</p>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 06 / PROACTIVE DEFENSE (NOXIS SHIELD) */}
+      {/* 06 / PROACTIVE DEFENSE (NOXIS SHIELD) — Left: Shield Mockup, Right: Wildflower Branch */}
       <section className="nx-section-light" id="protection">
         <div className="nx-wrap">
           <p className="nx-eyebrow nx-eyebrow--light">06 / PROACTIVE DEFENSE</p>
@@ -501,32 +571,45 @@ export default function NoxisLandingSections() {
             destinations via Chrome DNR, inspect supported suspicious links, and control trust locally.
           </p>
 
-          <div className="nx-bento nx-bento--dark" style={{ maxWidth: 520 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <Logo style={{ width: 20, height: 20 }} />
-                <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.14em" }}>NOXIS SHIELD</span>
+          <div className="nx-grid-12" style={{ alignItems: "stretch" }}>
+            <div className="nx-col-6" style={{ display: "flex" }}>
+              <div className="nx-bento nx-bento--dark nx-bento--has-glitter" style={{ width: "100%" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <Logo style={{ width: 20, height: 20 }} />
+                    <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.14em" }}>NOXIS SHIELD</span>
+                  </div>
+                  <span className="nx-tag nx-tag--orange">MV3 LOCAL GUARD</span>
+                </div>
+                <p style={{ fontSize: 24, fontWeight: 700 }}>Protected.</p>
+                <div className="nx-seg-bar" style={{ width: "100%" }}>
+                  {(["smart", "automatic", "manual"] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      style={{ flex: 1, textTransform: "capitalize" }}
+                      className={`nx-seg-btn ${shieldMode === m ? "is-active" : ""}`}
+                      onClick={() => setShieldMode(m)}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+                <Link href="/extension" className="nx-btn-dark" style={{ width: "fit-content", position: "relative", zIndex: 2 }}>
+                  <span className="nx-btn-dark__sq"><Chevron /></span>
+                  <span>Get NOXIS Shield</span>
+                </Link>
+                <DitherCanvas mode="dissolve" className="nx-bento__glitter" columns={46} />
               </div>
-              <span className="nx-tag nx-tag--orange">MV3 LOCAL GUARD</span>
             </div>
-            <p style={{ fontSize: 22, fontWeight: 700 }}>Protected.</p>
-            <div className="nx-seg-bar" style={{ width: "100%" }}>
-              {(["smart", "automatic", "manual"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  style={{ flex: 1, textTransform: "capitalize" }}
-                  className={`nx-seg-btn ${shieldMode === m ? "is-active" : ""}`}
-                  onClick={() => setShieldMode(m)}
-                >
-                  {m}
-                </button>
-              ))}
+            <div className="nx-col-6" style={{ display: "flex" }}>
+              <BotanicalSpecimen
+                src="/images/NOXIS-botanical-assets/wildflower-branch.png"
+                alt="Monochrome wildflower branch illustration"
+                code="SPECIMEN 05 // WILDFLOWER"
+                tone="light"
+              />
             </div>
-            <Link href="/extension" className="nx-btn-dark" style={{ width: "fit-content" }}>
-              <span className="nx-btn-dark__sq"><Chevron /></span>
-              <span>Get NOXIS Shield</span>
-            </Link>
           </div>
         </div>
       </section>
@@ -623,39 +706,51 @@ export default function NoxisLandingSections() {
         </div>
       </section>
 
-      {/* 09 / PRIVACY BY DESIGN (NOXIS VEIL) */}
+      {/* 09 / PRIVACY BY DESIGN (NOXIS VEIL) — Left: Cosmos Blossoms, Right: Veil Demo */}
       <section className="nx-section-dark">
         <div className="nx-wrap">
           <p className="nx-eyebrow">09 / PRIVACY BY DESIGN</p>
           <DotMatrix as="h2" wrap text="Protection should never cost you your privacy." className="nx-heading-dots" />
 
-          <div className="nx-grid-12">
-            <div className="nx-bento nx-bento--charcoal nx-col-6">
-              <span className="nx-tag">SYNTHETIC INPUT</span>
-              <textarea
-                value={veilInput}
-                onChange={(e) => setVeilInput(e.target.value)}
-                rows={3}
-                style={{
-                  width: "100%",
-                  background: "#000",
-                  color: "#fff",
-                  border: "1px solid #303030",
-                  borderRadius: 8,
-                  padding: 12,
-                  fontFamily: "var(--mono)",
-                  fontSize: 12.5,
-                }}
+          <div className="nx-grid-12" style={{ alignItems: "stretch" }}>
+            <div className="nx-col-4" style={{ display: "flex" }}>
+              <BotanicalSpecimen
+                src="/images/NOXIS-botanical-assets/cosmos-blossoms.png"
+                alt="Monochrome cosmos blossoms illustration"
+                code="SPECIMEN 06 // COSMOS"
+                tone="dark"
               />
             </div>
-            <div className="nx-bento nx-bento--white nx-col-6">
-              <span className="nx-tag nx-tag--orange">NOXIS VEIL REDACTED OUTPUT</span>
-              <p style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.6 }}>
-                {redactPreview(veilInput)}
-              </p>
-              <Link href="/privacy" style={{ fontSize: 12, fontWeight: 600 }}>
-                Open Privacy Workspace →
-              </Link>
+            <div className="nx-col-8">
+              <div className="nx-grid-12">
+                <div className="nx-bento nx-bento--charcoal nx-col-12">
+                  <span className="nx-tag">SYNTHETIC INPUT</span>
+                  <textarea
+                    value={veilInput}
+                    onChange={(e) => setVeilInput(e.target.value)}
+                    rows={3}
+                    style={{
+                      width: "100%",
+                      background: "#000",
+                      color: "#fff",
+                      border: "1px solid #303030",
+                      borderRadius: 8,
+                      padding: 12,
+                      fontFamily: "var(--mono)",
+                      fontSize: 12.5,
+                    }}
+                  />
+                </div>
+                <div className="nx-bento nx-bento--white nx-col-12">
+                  <span className="nx-tag nx-tag--orange">NOXIS VEIL REDACTED OUTPUT</span>
+                  <p style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.6 }}>
+                    {redactPreview(veilInput)}
+                  </p>
+                  <Link href="/privacy" style={{ fontSize: 12, fontWeight: 600 }}>
+                    Open Privacy Workspace →
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -670,7 +765,7 @@ export default function NoxisLandingSections() {
             {FAQ_ITEMS.map((item, idx) => {
               const isOpen = openFaq === idx;
               return (
-                <div key={item.q} className="nx-bento nx-bento--white" style={{ padding: 18 }}>
+                <div key={item.q} className="nx-bento nx-bento--white" style={{ padding: "16px 20px", minHeight: "auto", gap: 6 }}>
                   <button
                     type="button"
                     aria-expanded={isOpen}

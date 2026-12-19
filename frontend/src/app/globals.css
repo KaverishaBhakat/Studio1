@@ -319,7 +319,7 @@ img {
 
 .about {
   position: relative;
-  height: calc(var(--u) * 982);
+  height: calc(var(--u) * 820);
 }
 .about__flower-layer {
   position: absolute;
@@ -678,16 +678,20 @@ img {
 /* ---------- NOXIS EXTENDED DESIGN SYSTEM (.nx-*) ---------- */
 
 .nx-section-dark {
+  position: relative;
+  overflow: hidden;
   background: #000000;
   color: #ffffff;
-  padding: 88px 36px;
+  padding: 64px 36px;
   border-top: 1px solid #1e1e1e;
 }
 
 .nx-section-light {
+  position: relative;
+  overflow: hidden;
   background: var(--light-bg);
   color: var(--ink);
-  padding: 88px 36px;
+  padding: 64px 36px;
   border-top: 1px solid rgba(17, 17, 17, 0.1);
 }
 
@@ -745,11 +749,12 @@ img {
 
 .nx-bento {
   border-radius: 14px;
-  padding: 24px;
+  padding: 28px;
+  min-height: 220px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
@@ -1040,7 +1045,8 @@ img {
 .nx-bento--has-glitter {
   position: relative;
   overflow: hidden;
-  padding-bottom: 64px;
+  min-height: 270px;
+  padding-bottom: 92px;
 }
 
 .nx-bento__glitter {
@@ -1048,9 +1054,18 @@ img {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 54px;
+  width: 100%;
+  height: 76px;
+  display: block;
   pointer-events: none;
-  opacity: 0.92;
+  opacity: 0.94;
+}
+
+.nx-botanical-accent {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
 }
 
 .nx-bento__glitter--corner {
@@ -1062,4 +1077,49 @@ img {
   pointer-events: none;
   opacity: 0.45;
   mask-image: linear-gradient(135deg, transparent 15%, black 85%);
+}
+
+/* ---------- BOTANICAL SPECIMEN PANELS ---------- */
+
+.nx-specimen {
+  position: relative;
+  border-radius: 14px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 360px;
+  overflow: hidden;
+}
+
+.nx-specimen--dark {
+  background: radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.08) 0%, #070707 70%);
+  border: 1px solid #242424;
+  color: #ffffff;
+}
+
+.nx-specimen--light {
+  background: radial-gradient(circle at 50% 48%, #ffffff 0%, #dedde1 82%);
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  color: var(--ink);
+}
+
+.nx-specimen__img {
+  width: min(100%, 340px);
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.nx-specimen--dark .nx-specimen__img {
+  filter: grayscale(100%) invert(0.94) contrast(1.08);
+  mix-blend-mode: screen;
+}
+
+.nx-specimen--light .nx-specimen__img {
+  filter: grayscale(100%) contrast(1.06);
+  mix-blend-mode: multiply;
 }
