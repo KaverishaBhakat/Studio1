@@ -1,0 +1,17 @@
+{
+  "name": "fraudx",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "convex:dev": "convex dev",
+    "convex:deploy": "convex deploy",
+    "typecheck": "tsc --noEmit -p convex"
+  },
+  "dependencies": {
+    "@convex-dev/auth": "^2.1.0",
+    "convex": "^1.52.0"
+  },
+  "devDependencies": {
+    "typescript": "^5"
+  }
+}

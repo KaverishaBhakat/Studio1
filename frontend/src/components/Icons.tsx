@@ -1,17 +1,19 @@
-type IconProps = { className?: string };
+import type React from "react";
 
-export function Chevron({ className }: IconProps) {
+type IconProps = { className?: string; style?: React.CSSProperties };
+
+export function Chevron({ className, style }: IconProps) {
   return (
-    <svg className={className} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <svg className={className} style={style} viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-export function Logo({ className }: IconProps) {
+export function Logo({ className, style }: IconProps) {
   // Rounded chamfered block with a four-point star cut out of it
   return (
-    <svg className={className} viewBox="0 0 32 32" aria-hidden="true">
+    <svg className={className} style={style} viewBox="0 0 32 32" aria-hidden="true">
       <path
         fillRule="evenodd"
         fill="currentColor"

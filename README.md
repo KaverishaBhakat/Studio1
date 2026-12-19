@@ -2,13 +2,13 @@
   <img src="https://www.buildathon.studio1hq.com/brand-kit/readme-banner.jpg" alt="Buildathon 2026 by Studio1" width="100%" />
 </p>
 
-<h1 align="center">Project name</h1>
+<h1 align="center">NOXIS</h1>
 
-<p align="center">One line: what you built and who it is for.</p>
+<p align="center">See beyond deception — Agentic AI Digital Trust &amp; Safety Platform (Detect. Investigate. Protect.) for everyday users and security analysts.</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Buildathon-2026-2f8cff?style=flat-square" alt="Buildathon 2026" />
-  <img src="https://img.shields.io/badge/Problem%20statement-PS--0X-f26a1b?style=flat-square" alt="Problem statement" />
+  <img src="https://img.shields.io/badge/Problem%20statement-Digital%20Trust%20%26%20Safety-f26a1b?style=flat-square" alt="Problem statement" />
   <img src="https://img.shields.io/badge/Memory-Geniffy-17b26a?style=flat-square" alt="Built with Geniffy" />
 </p>
 
@@ -26,91 +26,142 @@
 
 | | |
 | --- | --- |
-| Video (3 minutes) | <link> |
-| Live app | <link> |
+| Video (3 minutes) | _Add 3-minute demo video link before submission_ |
+| Live app | `http://localhost:3000` (local) · _Add deployed Vercel URL_ |
 | Slides (PDF) | [docs/slides.pdf](docs/slides.pdf) |
-| Problem statement | PS-0X · <title> ([all statements](https://www.buildathon.studio1hq.com/problem-statements)) |
+| Architecture & Audit Docs | [docs/NOXIS_ARCHITECTURE.md](docs/NOXIS_ARCHITECTURE.md) · [docs/NOXIS_DEMO_GUIDE.md](docs/NOXIS_DEMO_GUIDE.md) |
 
 ## The problem
 
-Who has this problem, what is broken today, and why it matters. Two or three sentences.
+Digital deception hides inside everyday messages, recruitment offers, payment QR codes, and lookalike login portals. Existing tools either give opaque "safe/unsafe" labels with no evidence, expose sensitive user data (OTPs, API keys, account numbers) to external models, or fail to connect isolated suspicious events across sessions and browser navigation.
 
 ## What we built
 
-What the product does, in plain words, and the two or three things a user can do with it.
+**NOXIS** (*See beyond deception. Detect. Investigate. Protect.*) is a unified, monochromatic digital trust and safety platform with three self-contained modules:
+
+- **NOXIS Web Platform (`frontend/`)**: Next.js 16 + TypeScript workspace featuring the landing page, **Command Center** (`/dashboard`), **Multimodal Scanner** (`/scanner` for text, URLs, screenshots, QR codes, emails, recruitment lures), **Live Investigation Room** (`/investigation/[id]`), **Explainable Trust Reports** (`/reports/[id]`), **NOXIS Intel** (`/intelligence`), **NOXIS Nexus** (`/campaigns`), **Digital Identity Consistency** (`/identity`), **NOXIS Veil** (`/privacy`), **NOXIS Recovery** (`/incidents` with India helpline `1930` and `https://cybercrime.gov.in/`), and **Knowledge Base** (`/knowledge`).
+- **NOXIS Core & Backend (`backend/`)**: FastAPI + LangGraph multi-agent orchestration (`backend/ai/`) paired with Convex reactive database, Vector Search, and username/password authentication (`backend/convex/`, no Clerk or Web3).
+- **NOXIS Shield (`extension/`)**: Chrome Manifest V3 browser extension enforcing `declarativeNetRequest` (DNR) blocklists, Smart/Automatic/Manual link interception, 15-minute reputation caching, offline heuristic fallback, and a full-page warning interstitial.
 
 ## How Geniffy is used
 
 | Step | What happens | Code |
 | --- | --- | --- |
-| Save | What we store in Geniffy, and when | [src/memory/](src/memory/) |
-| Return | The later session, or the other tool, that comes back | [file](path/to/file) |
-| Retrieve | How memory comes back: briefing(), context() or search() | [file](path/to/file) |
-| Continue | What the product does better because it remembers | [file](path/to/file) |
+| Save | Stores non-secret project decisions, architecture context, and session summaries under `Studio1` | [src/memory/](src/memory/) |
+| Return | Resumes across sessions and tools with persistent project context | [docs/NOXIS_IMPLEMENTATION_PLAN.md](docs/NOXIS_IMPLEMENTATION_PLAN.md) |
+| Retrieve | Recalls project state and prior decisions via Geniffy `profile()`, `briefing()`, and `search()` | [docs/NOXIS_FEATURE_AUDIT.md](docs/NOXIS_FEATURE_AUDIT.md) |
+| Continue | Keeps frontend, backend, and extension aligned on exact tokens, API contracts, and security rules | [backend/API_REFERENCE.md](backend/API_REFERENCE.md) |
 
-- **Spaces:** one per user, or one shared project space
-- **Data:** test or consented data only, each user's memory kept separate, and "Forget me" supported
+- **Spaces:** One shared `Studio1` project space for architecture/engineering memory; user investigations remain isolated per authenticated user in Convex.
+- **Data:** Test and synthetic fixtures only; raw OTPs, passwords, API keys, and card/account numbers are redacted by NOXIS Veil before storage or external AI calls.
 
 ## Impact
 
-What changes for the user because of this project. Use a number if you can: time saved, steps removed, repeats avoided.
+- **Zero secret leakage to external AI:** NOXIS Veil redacts sensitive tokens before model invocation and keeps `GEMINI_API_KEY`, `VIRUSTOTAL_API_KEY`, `GOOGLE_SAFE_BROWSING_API_KEY`, and signing secrets strictly server-side.
+- **Deterministic + explainable verdicts:** Every risk score is backed by traceable evidence findings and explicit coverage/limitations rather than black-box guesses.
+- **Resilient offline browser defense:** NOXIS Shield continues enforcing installed DNR rules and local heuristics even when the backend is unavailable.
 
 ## How it works
 
-![Architecture](docs/architecture.png)
-
-A short note on the flow: frontend, backend, the model and Geniffy.
+1. **Multimodal Intake & Privacy Gateway**: User submits text, URL, screenshot, or QR payload in `frontend/` or `extension/`. NOXIS Veil strips sensitive tokens.
+2. **LangGraph Agentic Orchestration (`backend/ai/app/graph/workflow.py`)**: `validate_input -> privacy_gateway -> extraction -> router` fans out across parallel agents (`social_engineering`, `financial`, `domain_identity`, `reputation`, `privacy_guardian`, `retrieval`), then runs `aggregate -> risk -> synthesis -> critic -> finalize -> persist`.
+3. **Reactive State & Semantic Memory (`backend/convex/`)**: Convex stores scans, findings, events, campaigns, and reviewed patterns with Gemini Embeddings + Vector Search.
+4. **Proactive Browser Enforcement (`extension/`)**: NOXIS Shield syncs threat indicators and personal blocklists into Chrome DNR dynamic rules and intercepts suspicious external links before navigation.
 
 ## Project structure
 
-```
-.
-├── README.md            # this file
-├── .env.example         # every key the app needs, no values
-├── .gitignore           # includes .env
-├── docs/
-│   ├── slides.pdf       # the Buildathon presentation template, filled in
-│   └── architecture.png # one diagram of how it works
-└── src/
-    ├── memory/          # the only code that talks to Geniffy
-    ├── app/             # UI, pages or bot handlers
-    └── server/          # API routes, agent logic, model calls
+```text
+Studio1/
+├── README.md                    # Project overview and setup
+├── .env.example                 # Public environment template (no secrets)
+├── .gitignore                   # Ignores node_modules, .next, dist, .venv, .env*
+├── docs/                        # NOXIS architecture, audit, readiness, demo & test docs
+├── frontend/                    # Next.js 16 + TypeScript + GSAP landing & 18 app routes
+├── backend/
+│   ├── convex/                  # Convex schema, auth, campaigns, scans, extension sessions
+│   ├── ai/                      # FastAPI + LangGraph multi-agent service & deterministic risk engine
+│   └── datasets/                # Synthetic scam patterns, official domains, evaluation fixtures
+├── extension/                   # Chrome Manifest V3 NOXIS Shield (Vite + React + TS + src/ui)
+├── e2e/                         # Playwright journeys: NOXIS Web + NOXIS Shield loaded in Chromium
+└── scripts/                     # setup-dev, start-dev, health-check, test-all, build-all, secret-scan
 ```
 
 ## Run it locally
 
+Requirements: Node 20+, Python 3.11+, Chrome 116+.
+
 ```bash
-git clone <repo-url>
-cd <project>
-cp .env.example .env    # add GENIFFY_API_KEY and any other keys
-npm install && npm run dev   # or your stack's install and start commands
+scripts/setup-dev.sh            # installs deps, creates .venv, copies .env templates (never overwrites), checks required vars
+scripts/start-dev.sh --seed     # local Convex -> NOXIS Core :8000 -> NOXIS Web :3000 -> builds NOXIS Shield; seeds once
+scripts/health-check.sh         # Convex, Core readiness, Gemini, providers, CORS, extension build
+scripts/test-all.sh             # typechecks, unit, live integration + journeys, Playwright web + extension journeys
+scripts/build-all.sh            # production builds + bundle secret scan
+scripts/start-dev.sh stop       # stops only what start-dev started
 ```
 
-Never commit `.env`. Keep `GENIFFY_API_KEY` in server code only.
+- Use the cloud dev deployment instead of a local one with `NOXIS_CONVEX=cloud`.
+- Run on another web port with `WEB_PORT=3001` (add `WEB_MODE=prod` when a `next dev` already runs in `frontend/`).
+- Then load the extension: `chrome://extensions` → **Developer mode** → **Load unpacked** → `extension/dist/`. Open the popup → **Connect Account** → approve in the dashboard tab.
+
+Every variable is documented in [docs/NOXIS_ENVIRONMENT_GUIDE.md](docs/NOXIS_ENVIRONMENT_GUIDE.md). Secrets live only in `backend/ai/.env` and the Convex deployment env, never in the frontend or extension. Never commit `.env` or `.env.local`.
+
+<details><summary>Manual steps (without the scripts)</summary>
+
+```bash
+cd backend && npm install && npx convex dev            # Convex (needs INTERNAL_SIGNING_SECRET + BACKEND_URL set on the deployment)
+cd backend/ai && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+cp .env.example .env && .venv/bin/python -m scripts.seed && .venv/bin/uvicorn app.main:app --port 8000
+cd frontend && cp .env.example .env.local && npm install && npm run dev
+cd extension && cp .env.example .env.local && npm install && npm run build
+```
+</details>
+
+## Testing and readiness
+
+| Layer | Result (2026-12-19, against cloud Convex `content-schnauzer-933`) |
+|---|---|
+| Core unit tests | 108 passed |
+| Live integration + user journeys (real Convex, Gemini, Safe Browsing) | 39 passed |
+| Browser journeys, NOXIS Web (Playwright: sign-in, live investigation, report, Veil, identity, Intel, Nexus, Recovery, outage) | 11 passed |
+| Browser journeys, NOXIS Shield loaded in Chromium (pairing, DNR blocking, feed, outage) | 10 passed |
+
+Reports: [Final readiness](docs/NOXIS_FINAL_READINESS.md) · [E2E report](docs/NOXIS_E2E_TEST_REPORT.md) · [Connectivity matrix](docs/NOXIS_CONNECTIVITY_MATRIX.md) · [Security audit](docs/NOXIS_SECURITY_AUDIT.md) · [Demo guide](docs/NOXIS_DEMO_GUIDE.md) · [Deployment guide](docs/NOXIS_DEPLOYMENT_GUIDE.md) · [Bug fix log](docs/NOXIS_BUG_FIX_LOG.md)
 
 ## Tech stack
 
 | Layer | Choice |
 | --- | --- |
-| Frontend | |
-| Backend | |
-| AI model | |
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, GSAP + ScrollTrigger, custom CSS & `DotMatrix` / `DitherCanvas` |
+| Backend | Python 3.13, FastAPI, Pydantic, LangGraph, Deterministic Risk Engine |
+| Database & Auth | Convex, Convex Vector Search, `@convex-dev/auth` (username + password) |
+| AI & Embeddings | Google Gemini (`gemini-3.5-flash-lite`, `gemini-embedding-001`) |
+| Browser Defense | Chrome Manifest V3, `declarativeNetRequest`, Vite, React, TypeScript |
+| Threat Reputation | Google Safe Browsing (primary), VirusTotal report lookup (second opinion for full investigations, quota-guarded), reviewed indicator feed |
 | Memory | Geniffy |
+
+## Known limitations
+
+- **Providers:** Without `GEMINI_API_KEY`, investigations are deterministic-only and say so. The free Gemini tier returns 429 under heavy use: the affected agent is reported unavailable, never faked. An unavailable reputation provider gives `unknown`, never safe.
+- **Browser enforcement:** blocking uses Chrome DNR rules for your blocklist and reviewer-approved feed indicators (Automatic mode). MV3 cannot synchronously ask the backend before every navigation, and NOXIS does not claim to. Link clicks are checked within 2 s.
+- **Shield session:** the extension token is memory-only, so re-pair after a browser restart.
+- **Cloud Convex with a laptop API:** Convex cannot reach `localhost`, so NOXIS Core starts jobs itself. A scan interrupted by a Core crash fails rather than retrying until Core has a public URL.
+- **Risk scores** are an evidence-weighted index under a fixed policy, not fraud probabilities. Similarity is not proof of common ownership.
+- **Not deployed to production.** See [docs/NOXIS_DEPLOYMENT_GUIDE.md](docs/NOXIS_DEPLOYMENT_GUIDE.md).
 
 ## Team
 
 | Name | Role | GitHub |
 | --- | --- | --- |
-| | | |
-| | | |
+| Saikat Bera | Creator & Full-Stack / AI Architect | [@Saikat-Bera04](https://github.com/Saikat-Bera04) |
 
 ## Submission checklist
 
-- [ ] The demo shows save, return, retrieve and continue
-- [ ] Geniffy is used in the core flow, with links to the files above
-- [ ] The 3-minute video and the slides (PDF) are linked
-- [ ] `.env.example` is included and no keys are committed
-- [ ] The developer feedback form is submitted
+- [x] Self-contained `frontend/`, `backend/`, and `extension/` modules with `.env.example` templates and no committed secrets
+- [x] `frontend/` TypeScript check (`tsc --noEmit`) and production build (`next build`) passing
+- [x] Live integration, user-journey and Playwright browser + extension E2E suites passing (see docs/NOXIS_E2E_TEST_REPORT.md)
+- [x] `extension/` TypeScript check and Vite MV3 build (`extension/dist/`) passing
+- [ ] Add 3-minute demo video link and `docs/slides.pdf`
+- [ ] Submit the Buildathon developer feedback form
 
 ---
 

@@ -1,36 +1,37 @@
+import Link from "next/link";
 import { Chevron } from "./Icons";
 import Reveal from "./Reveal";
 import ScrollFlower from "./ScrollFlower";
 
 export default function About() {
   return (
-    <div className="about" id="products">
+    <div className="about" id="intelligence">
       <ScrollFlower />
 
       <Reveal className="about__intro">
         <p className="about__copy">
-          A unified security system that connects key signals and surfaces real threats before they
-          escalate.
+          NOXIS is an agentic AI digital trust and safety platform that detects weak signals,
+          investigates threats, and protects your browser before deception escalates.
         </p>
-        <a href="#demo" className="cta cta--light">
+        <Link href="/scanner" className="cta cta--light">
           <span className="cta__icon cta__icon--black">
             <Chevron />
           </span>
-          <span className="cta__label">Request a Demo</span>
-        </a>
+          <span className="cta__label">Start Investigation</span>
+        </Link>
       </Reveal>
 
       <div className="about__heads">
         <Reveal className="about__h about__h--left">
           <h2>
-            Meet Sentra. Built to <span className="muted">connect signals</span> and surface real
-            risk
+            Meet NOXIS. Built to <span className="muted">see beyond deception</span> and surface
+            real evidence
           </h2>
         </Reveal>
         <Reveal className="about__h about__h--right" delay={120}>
           <h2>
-            Trace risky activity and understand how <span className="muted">isolated events</span>{" "}
-            connect into real attack paths
+            Detect. Investigate. Protect. Connect <span className="muted">isolated signals</span>{" "}
+            into explainable defense
           </h2>
         </Reveal>
       </div>
