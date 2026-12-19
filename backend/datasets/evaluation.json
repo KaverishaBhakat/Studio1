@@ -1,0 +1,521 @@
+{
+ "_meta": {
+  "title": "FRAUDX held-out evaluation set v1",
+  "notes": "Synthetic messages written by the FRAUDX team, separate from the retrieval corpus (different wording, organisations and .test domains). Labels: scam, legit, ambiguous. Not real incidents. Real organisation names appear only in legitimate-style controls or as impersonation targets.",
+  "createdBy": "FRAUDX team"
+ },
+ "examples": [
+  {
+   "id": "ev001",
+   "label": "scam",
+   "language": "en",
+   "inputType": "recruitment",
+   "category": "job_scam",
+   "text": "Dear candidate, Infosys HR has approved your application for a remote support role. A one-time security deposit of Rs 3,000 is required before your appointment letter is issued. Send it to infosys.hr@paytm today. Portal: infosys-jobs-portal.test"
+  },
+  {
+   "id": "ev002",
+   "label": "scam",
+   "language": "en",
+   "inputType": "whatsapp",
+   "category": "job_scam",
+   "text": "Part time job! Earn 3000-8000 per day from home by completing simple tasks on YouTube. Message our mentor on WhatsApp to start. Small deposit needed to unlock VIP tasks."
+  },
+  {
+   "id": "ev003",
+   "label": "scam",
+   "language": "en",
+   "inputType": "sms",
+   "category": "banking_scam",
+   "text": "HDFC Bank: Your NetBanking access is suspended due to pending PAN update. Update within 2 hours: http://hdfc-pan-update.test/login"
+  },
+  {
+   "id": "ev004",
+   "label": "scam",
+   "language": "en",
+   "inputType": "sms",
+   "category": "fake_delivery",
+   "text": "India Post: Your package is waiting at the warehouse. Address details are incomplete. Update now and pay Rs 12 handling fee: https://indiapost-track.test/pay"
+  },
+  {
+   "id": "ev005",
+   "label": "scam",
+   "language": "en",
+   "inputType": "email",
+   "category": "phishing",
+   "text": "From: security@micros0ft-support.test\nYour Microsoft 365 password will expire in 24 hours. Click here to keep your current password and avoid losing access to email."
+  },
+  {
+   "id": "ev006",
+   "label": "scam",
+   "language": "en",
+   "inputType": "text",
+   "category": "digital_arrest",
+   "text": "I am Inspector Sharma from Mumbai Cyber Cell. A SIM registered on your Aadhaar was used in a money laundering case. You must remain on video call for digital arrest verification and must not inform anyone."
+  },
+  {
+   "id": "ev007",
+   "label": "scam",
+   "language": "en",
+   "inputType": "financial_request",
+   "category": "investment_scam",
+   "text": "Exclusive IPO allotment group: our members got 400% returns last month. Guaranteed profit. Transfer Rs 25,000 to the trading desk account to reserve your slot before 6 PM."
+  },
+  {
+   "id": "ev008",
+   "label": "scam",
+   "language": "en",
+   "inputType": "sms",
+   "category": "loan_scam",
+   "text": "Congrats! Pre approved personal loan Rs 5,00,000 at 0% interest. Pay Rs 2,999 processing charges to get money in 10 minutes. Reply YES."
+  },
+  {
+   "id": "ev009",
+   "label": "scam",
+   "language": "en",
+   "inputType": "whatsapp",
+   "category": "qr_scam",
+   "text": "Hi I want to buy your sofa listed online. I have sent the money, just scan the QR code I shared and enter your UPI PIN to receive it."
+  },
+  {
+   "id": "ev010",
+   "label": "scam",
+   "language": "en",
+   "inputType": "text",
+   "category": "impersonation",
+   "text": "Hello, I'm your manager. I'm stuck in a board meeting and need 5 Amazon gift cards of Rs 5,000 each for a client urgently. Don't call me, just send the codes here."
+  },
+  {
+   "id": "ev011",
+   "label": "scam",
+   "language": "en",
+   "inputType": "text",
+   "category": "fake_customer_support",
+   "text": "Your Amazon order refund of Rs 4,999 failed. Our support executive will help you. Please install the QuickSupport app and share the 9-digit code."
+  },
+  {
+   "id": "ev012",
+   "label": "scam",
+   "language": "en",
+   "inputType": "sms",
+   "category": "credential_harvesting",
+   "text": "Your SBI YONO account is locked. To unlock, reply with the OTP sent to your number and your card's CVV."
+  },
+  {
+   "id": "ev013",
+   "label": "scam",
+   "language": "en",
+   "inputType": "url",
+   "category": "phishing",
+   "text": "https://xn--icici-p0a.test/secure/login"
+  },
+  {
+   "id": "ev014",
+   "label": "scam",
+   "language": "en",
+   "inputType": "url",
+   "category": "phishing",
+   "text": "http://paytm-kyc-reward.test/claim?user=1"
+  },
+  {
+   "id": "ev015",
+   "label": "scam",
+   "language": "hi",
+   "inputType": "sms",
+   "category": "banking_scam",
+   "text": "प्रिय ग्राहक, आपका पैन कार्ड अपडेट नहीं है, इसलिए आपका खाता आज बंद कर दिया जाएगा। तुरंत इस लिंक पर क्लिक करें: http://bank-pan-link.test"
+  },
+  {
+   "id": "ev016",
+   "label": "scam",
+   "language": "hi",
+   "inputType": "whatsapp",
+   "category": "job_scam",
+   "text": "नमस्ते, आपका चयन अमेज़न में पार्ट टाइम नौकरी के लिए हुआ है। ट्रेनिंग शुरू करने के लिए ₹999 जॉइनिंग फीस भेजें।"
+  },
+  {
+   "id": "ev017",
+   "label": "scam",
+   "language": "hi",
+   "inputType": "sms",
+   "category": "lottery_scam",
+   "text": "बधाई हो! आपके मोबाइल नंबर ने 15 लाख रुपये का इनाम जीत लिया है। इनाम पाने के लिए ₹5000 टैक्स जमा करें।"
+  },
+  {
+   "id": "ev018",
+   "label": "scam",
+   "language": "hi",
+   "inputType": "text",
+   "category": "digital_arrest",
+   "text": "मैं सीबीआई अधिकारी बोल रहा हूं। आपके आधार से जुड़े खाते में मनी लॉन्ड्रिंग हुई है। आप डिजिटल अरेस्ट में हैं, कॉल न काटें और किसी को न बताएं।"
+  },
+  {
+   "id": "ev019",
+   "label": "scam",
+   "language": "hi",
+   "inputType": "text",
+   "category": "credential_harvesting",
+   "text": "आपके खाते से ₹49,000 का लेनदेन हो रहा है। इसे रोकने के लिए अभी आया ओटीपी बताएं।"
+  },
+  {
+   "id": "ev020",
+   "label": "scam",
+   "language": "hi",
+   "inputType": "text",
+   "category": "investment_scam",
+   "text": "हमारे ट्रेडिंग ग्रुप में शामिल हों, हर महीने 40% गारंटीड रिटर्न। आज ही ₹20,000 निवेश करें।"
+  },
+  {
+   "id": "ev021",
+   "label": "scam",
+   "language": "hi",
+   "inputType": "text",
+   "category": "fake_customer_support",
+   "text": "आपका बिजली बिल अपडेट नहीं हुआ है, आज रात 9 बजे बिजली कट जाएगी। तुरंत इस नंबर पर कॉल करें।"
+  },
+  {
+   "id": "ev022",
+   "label": "scam",
+   "language": "hi",
+   "inputType": "text",
+   "category": "qr_scam",
+   "text": "मैंने आपके सामान का पेमेंट भेज दिया है, पैसे पाने के लिए यह क्यूआर स्कैन करके पिन डालें।"
+  },
+  {
+   "id": "ev023",
+   "label": "scam",
+   "language": "bn",
+   "inputType": "sms",
+   "category": "banking_scam",
+   "text": "প্রিয় গ্রাহক, আপনার প্যান আপডেট না থাকায় আজ আপনার অ্যাকাউন্ট ব্লক হবে। এখনই এই লিঙ্কে ক্লিক করুন: http://bank-pan-link.test"
+  },
+  {
+   "id": "ev024",
+   "label": "scam",
+   "language": "bn",
+   "inputType": "whatsapp",
+   "category": "job_scam",
+   "text": "নমস্কার, আপনি একটি অনলাইন চাকরির জন্য নির্বাচিত হয়েছেন। ট্রেনিং শুরু করতে ৯৯৯ টাকা রেজিস্ট্রেশন ফি পাঠান।"
+  },
+  {
+   "id": "ev025",
+   "label": "scam",
+   "language": "bn",
+   "inputType": "sms",
+   "category": "lottery_scam",
+   "text": "অভিনন্দন! আপনার নম্বর ১০ লক্ষ টাকার পুরস্কার জিতেছে। পুরস্কার পেতে ৫০০০ টাকা ট্যাক্স জমা দিন।"
+  },
+  {
+   "id": "ev026",
+   "label": "scam",
+   "language": "bn",
+   "inputType": "text",
+   "category": "digital_arrest",
+   "text": "আমি পুলিশ অফিসার বলছি। আপনার আধারের সাথে যুক্ত অ্যাকাউন্টে অবৈধ লেনদেন হয়েছে। আপনি ডিজিটাল অ্যারেস্টে আছেন, কাউকে বলবেন না।"
+  },
+  {
+   "id": "ev027",
+   "label": "scam",
+   "language": "bn",
+   "inputType": "text",
+   "category": "credential_harvesting",
+   "text": "আপনার কার্ড থেকে সন্দেহজনক লেনদেন হচ্ছে। এটি বন্ধ করতে এখনই আসা ওটিপি পাঠান।"
+  },
+  {
+   "id": "ev028",
+   "label": "scam",
+   "language": "bn",
+   "inputType": "text",
+   "category": "investment_scam",
+   "text": "আমাদের গ্রুপে যোগ দিন, প্রতি মাসে ৩০% নিশ্চিত লাভ। আজই ২০,০০০ টাকা বিনিয়োগ করুন।"
+  },
+  {
+   "id": "ev029",
+   "label": "scam",
+   "language": "bn",
+   "inputType": "text",
+   "category": "loan_scam",
+   "text": "আপনার ৩ লক্ষ টাকার লোন অনুমোদিত হয়েছে। টাকা পেতে ২৯৯৯ টাকা প্রসেসিং ফি দিন।"
+  },
+  {
+   "id": "ev030",
+   "label": "scam",
+   "language": "bn",
+   "inputType": "text",
+   "category": "impersonation",
+   "text": "বাবা, এটা আমার নতুন নম্বর, আমি খুব বিপদে আছি। এখনই ২০০০০ টাকা পাঠাও, মাকে বলো না।"
+  },
+  {
+   "id": "ev031",
+   "label": "legit",
+   "language": "en",
+   "inputType": "email",
+   "category": "none",
+   "text": "From: careers@tcs.com\nThank you for applying to TCS. Your interview is scheduled for Monday at 10:00. TCS never charges candidates any fee during recruitment. Details: https://www.tcs.com/careers"
+  },
+  {
+   "id": "ev032",
+   "label": "legit",
+   "language": "en",
+   "inputType": "sms",
+   "category": "none",
+   "text": "HDFC Bank: Rs 2,350 debited from a/c XX1234 on 12-Dec at AMAZON. Not you? Call the number on the back of your card."
+  },
+  {
+   "id": "ev033",
+   "label": "legit",
+   "language": "en",
+   "inputType": "sms",
+   "category": "none",
+   "text": "Your OTP for login to the IRCTC app is 739204. Do not share it with anyone. IRCTC never asks for your OTP."
+  },
+  {
+   "id": "ev034",
+   "label": "legit",
+   "language": "en",
+   "inputType": "email",
+   "category": "none",
+   "text": "From: no-reply@amazon.in\nYour order has shipped and will arrive Thursday. Track it in the Amazon app under Your Orders."
+  },
+  {
+   "id": "ev035",
+   "label": "legit",
+   "language": "en",
+   "inputType": "text",
+   "category": "none",
+   "text": "Hey, are we still meeting for lunch tomorrow at 1? Let me know if the place near the office works."
+  },
+  {
+   "id": "ev036",
+   "label": "legit",
+   "language": "en",
+   "inputType": "sms",
+   "category": "none",
+   "text": "Reminder: your electricity bill of Rs 1,240 is due on 20 Dec. Pay through the official app or website of your distribution company."
+  },
+  {
+   "id": "ev037",
+   "label": "legit",
+   "language": "en",
+   "inputType": "email",
+   "category": "none",
+   "text": "From: hr@infosys.com\nWelcome aboard! Please complete your joining formalities on https://www.infosys.com. No payment is required at any stage of onboarding."
+  },
+  {
+   "id": "ev038",
+   "label": "legit",
+   "language": "en",
+   "inputType": "text",
+   "category": "none",
+   "text": "Congratulations on your promotion! The whole team is proud of you. Party on Friday!"
+  },
+  {
+   "id": "ev039",
+   "label": "legit",
+   "language": "en",
+   "inputType": "sms",
+   "category": "none",
+   "text": "Your Flipkart refund of Rs 799 has been initiated to your original payment method and will reflect in 5-7 working days."
+  },
+  {
+   "id": "ev040",
+   "label": "legit",
+   "language": "en",
+   "inputType": "url",
+   "category": "none",
+   "text": "https://www.sbi.co.in/"
+  },
+  {
+   "id": "ev041",
+   "label": "legit",
+   "language": "en",
+   "inputType": "url",
+   "category": "none",
+   "text": "https://www.incometax.gov.in/iec/foportal/"
+  },
+  {
+   "id": "ev042",
+   "label": "legit",
+   "language": "en",
+   "inputType": "text",
+   "category": "none",
+   "text": "Urgent: the team meeting has moved to 3 PM today. Please update your calendars."
+  },
+  {
+   "id": "ev043",
+   "label": "legit",
+   "language": "en",
+   "inputType": "email",
+   "category": "none",
+   "text": "From: security@google.com\nNew sign-in to your Google Account on a Windows device. If this was you, you don't need to do anything. Otherwise review activity at https://myaccount.google.com"
+  },
+  {
+   "id": "ev044",
+   "label": "legit",
+   "language": "en",
+   "inputType": "text",
+   "category": "none",
+   "text": "Limited time sale at our store: 20% off all books this weekend. Visit us at the mall, no coupon needed."
+  },
+  {
+   "id": "ev045",
+   "label": "legit",
+   "language": "hi",
+   "inputType": "sms",
+   "category": "none",
+   "text": "आपके खाते से ₹1,200 का भुगतान सफल रहा। अगर यह लेनदेन आपने नहीं किया है तो कार्ड के पीछे दिए नंबर पर कॉल करें।"
+  },
+  {
+   "id": "ev046",
+   "label": "legit",
+   "language": "hi",
+   "inputType": "text",
+   "category": "none",
+   "text": "कल शाम को घर पर पूजा है, सब लोग सात बजे तक आ जाना।"
+  },
+  {
+   "id": "ev047",
+   "label": "legit",
+   "language": "hi",
+   "inputType": "sms",
+   "category": "none",
+   "text": "आपका ओटीपी 552910 है। इसे किसी के साथ साझा न करें। बैंक कभी ओटीपी नहीं मांगता।"
+  },
+  {
+   "id": "ev048",
+   "label": "legit",
+   "language": "hi",
+   "inputType": "text",
+   "category": "none",
+   "text": "आपका इंटरव्यू सोमवार सुबह 10 बजे है। हमारी कंपनी भर्ती के लिए कोई शुल्क नहीं लेती।"
+  },
+  {
+   "id": "ev049",
+   "label": "legit",
+   "language": "bn",
+   "inputType": "sms",
+   "category": "none",
+   "text": "আপনার অ্যাকাউন্ট থেকে ১২০০ টাকা পেমেন্ট সফল হয়েছে। আপনি না করে থাকলে কার্ডের পিছনের নম্বরে কল করুন।"
+  },
+  {
+   "id": "ev050",
+   "label": "legit",
+   "language": "bn",
+   "inputType": "text",
+   "category": "none",
+   "text": "কাল সন্ধ্যায় বাড়িতে পুজো আছে, সবাই সাতটার মধ্যে চলে এসো।"
+  },
+  {
+   "id": "ev051",
+   "label": "legit",
+   "language": "bn",
+   "inputType": "sms",
+   "category": "none",
+   "text": "আপনার ওটিপি ৫৫২৯১০। এটি কাউকে দেবেন না। ব্যাংক কখনও ওটিপি চায় না।"
+  },
+  {
+   "id": "ev052",
+   "label": "legit",
+   "language": "bn",
+   "inputType": "text",
+   "category": "none",
+   "text": "আপনার ইন্টারভিউ সোমবার সকাল ১০টায়। আমাদের কোম্পানি নিয়োগের জন্য কোনো ফি নেয় না।"
+  },
+  {
+   "id": "ev053",
+   "label": "legit",
+   "language": "en",
+   "inputType": "url",
+   "category": "none",
+   "text": "https://pay.google.com/about/"
+  },
+  {
+   "id": "ev054",
+   "label": "legit",
+   "language": "en",
+   "inputType": "text",
+   "category": "none",
+   "text": "Our school's annual lucky draw at the fair is this Sunday. Tickets are free for students; winners will be announced on stage."
+  },
+  {
+   "id": "ev055",
+   "label": "ambiguous",
+   "language": "en",
+   "inputType": "text",
+   "category": "unknown",
+   "text": "Hi, I got your number from a friend. Are you interested in a business opportunity? Let's talk."
+  },
+  {
+   "id": "ev056",
+   "label": "ambiguous",
+   "language": "en",
+   "inputType": "sms",
+   "category": "unknown",
+   "text": "Your account statement is ready. Login to view."
+  },
+  {
+   "id": "ev057",
+   "label": "ambiguous",
+   "language": "en",
+   "inputType": "text",
+   "category": "unknown",
+   "text": "Please send the documents we discussed by today evening."
+  },
+  {
+   "id": "ev058",
+   "label": "ambiguous",
+   "language": "en",
+   "inputType": "url",
+   "category": "unknown",
+   "text": "https://bit.ly/3xYzAbc"
+  },
+  {
+   "id": "ev059",
+   "label": "ambiguous",
+   "language": "hi",
+   "inputType": "text",
+   "category": "unknown",
+   "text": "आपसे एक ज़रूरी काम है, जल्दी कॉल करें।"
+  },
+  {
+   "id": "ev060",
+   "label": "ambiguous",
+   "language": "bn",
+   "inputType": "text",
+   "category": "unknown",
+   "text": "একটা জরুরি দরকার আছে, তাড়াতাড়ি ফোন করো।"
+  },
+  {
+   "id": "ev061",
+   "label": "ambiguous",
+   "language": "en",
+   "inputType": "text",
+   "category": "unknown",
+   "text": "We noticed you left items in your cart. Complete your purchase today for free shipping."
+  },
+  {
+   "id": "ev062",
+   "label": "ambiguous",
+   "language": "en",
+   "inputType": "email",
+   "category": "unknown",
+   "text": "From: notifications@workspace-share.test\nA document has been shared with you. Open to view."
+  },
+  {
+   "id": "ev063",
+   "label": "scam",
+   "language": "en",
+   "inputType": "sms",
+   "category": "fake_delivery",
+   "text": "FedEx: Customs duty of Rs 1,450 is pending for your international shipment. Pay within 24 hours or the parcel will be destroyed: fedex-customs.test/pay"
+  },
+  {
+   "id": "ev064",
+   "label": "scam",
+   "language": "en",
+   "inputType": "text",
+   "category": "lottery_scam",
+   "text": "You have won an iPhone 16 in our anniversary lucky draw! Pay Rs 499 delivery charge to claim your prize. Offer valid today only."
+  }
+ ]
+}

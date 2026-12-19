@@ -1,0 +1,44 @@
+# Render Blueprint for the FRAUDX AI service (FastAPI). Convex hosts the database separately.
+# In Render, create a Blueprint with "Blueprint file path" = backend/render.yaml.
+services:
+  - type: web
+    name: fraudx-ai
+    runtime: python
+    rootDir: backend/ai
+    plan: starter            # free instances sleep; see DEPLOYMENT.md "Cold starts"
+    numInstances: 1          # nonce cache, rate limiter and job queue are in-process (see DEPLOYMENT.md)
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --no-server-header
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: CONVEX_URL
+        sync: false
+      - key: CONVEX_SITE_URL
+        sync: false
+      - key: INTERNAL_SIGNING_SECRET
+        sync: false
+      - key: EXTENSION_TOKEN_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: BACKEND_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: REPUTATION_PROVIDER
+        sync: false
+      - key: GOOGLE_SAFE_BROWSING_API_KEY
+        sync: false
+      - key: VIRUSTOTAL_API_KEY
+        sync: false

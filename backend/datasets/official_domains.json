@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "sourceId": "fraudx-curated-official-domains-v1",
+    "kind": "public_reference",
+    "title": "FRAUDX curated list of widely known official domains",
+    "notes": "Compiled manually by the FRAUDX team from organisations' own public websites. Not an authoritative registry: verify each entry before production use. Used only for lookalike detection and identity consistency; absence from this list proves nothing.",
+    "reviewed": true
+  },
+  "organizations": [
+    {"organization": "State Bank of India", "aliases": ["sbi", "state bank of india"], "domains": ["sbi.co.in", "onlinesbi.sbi", "sbi.bank.in"]},
+    {"organization": "HDFC Bank", "aliases": ["hdfc", "hdfc bank"], "domains": ["hdfcbank.com"]},
+    {"organization": "ICICI Bank", "aliases": ["icici", "icici bank"], "domains": ["icicibank.com"]},
+    {"organization": "Axis Bank", "aliases": ["axis bank"], "domains": ["axisbank.com"]},
+    {"organization": "Kotak Mahindra Bank", "aliases": ["kotak", "kotak mahindra bank"], "domains": ["kotak.com"]},
+    {"organization": "Paytm", "aliases": ["paytm"], "domains": ["paytm.com"]},
+    {"organization": "PhonePe", "aliases": ["phonepe"], "domains": ["phonepe.com"]},
+    {"organization": "Google", "aliases": ["google", "google pay", "gpay"], "domains": ["google.com", "pay.google.com"]},
+    {"organization": "Amazon", "aliases": ["amazon"], "domains": ["amazon.in", "amazon.com"]},
+    {"organization": "Flipkart", "aliases": ["flipkart"], "domains": ["flipkart.com"]},
+    {"organization": "India Post", "aliases": ["india post", "indiapost"], "domains": ["indiapost.gov.in"]},
+    {"organization": "Income Tax Department", "aliases": ["income tax", "income tax department"], "domains": ["incometax.gov.in"]},
+    {"organization": "UIDAI", "aliases": ["uidai", "aadhaar"], "domains": ["uidai.gov.in"]},
+    {"organization": "Tata Consultancy Services", "aliases": ["tcs", "tata consultancy services"], "domains": ["tcs.com"]},
+    {"organization": "Infosys", "aliases": ["infosys"], "domains": ["infosys.com"]},
+    {"organization": "Wipro", "aliases": ["wipro"], "domains": ["wipro.com"]},
+    {"organization": "Microsoft", "aliases": ["microsoft"], "domains": ["microsoft.com", "live.com", "outlook.com"]},
+    {"organization": "Apple", "aliases": ["apple"], "domains": ["apple.com", "icloud.com"]},
+    {"organization": "Netflix", "aliases": ["netflix"], "domains": ["netflix.com"]},
+    {"organization": "WhatsApp", "aliases": ["whatsapp"], "domains": ["whatsapp.com"]},
+    {"organization": "Indian Railways IRCTC", "aliases": ["irctc"], "domains": ["irctc.co.in"]},
+    {"organization": "National Cyber Crime Reporting Portal", "aliases": ["cybercrime portal"], "domains": ["cybercrime.gov.in"]}
+  ]
+}
