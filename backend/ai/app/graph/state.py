@@ -13,6 +13,7 @@ Emit = Callable[[str, dict | None], Awaitable[None]]
 
 class InvestigationState(TypedDict, total=False):
     scan_id: str
+    owner_id: str
     attempt: int
     input_type: str
     text: str                     # redacted text only
@@ -43,6 +44,7 @@ class Deps:
     gateway: Any         # PrivacyGateway
     emit: Emit
     persist: bool = True
+    geniffy: Any = None  # GeniffyMemoryService | None
 
 
 def deps_of(config) -> Deps:

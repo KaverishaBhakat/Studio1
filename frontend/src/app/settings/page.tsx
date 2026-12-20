@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL, noxisApi } from "@/lib/api";
 import { CONVEX_URL, convexMutation, convexQuery, currentUser, getPrefs, refreshProfile, setPrefs, signOut } from "@/lib/auth";
 
 type Lang = "en" | "hi" | "bn";
@@ -24,6 +24,14 @@ export default function SettingsPage() {
   const [memoryConfirm, setMemoryConfirm] = useState(false);
   const [memoryBusy, setMemoryBusy] = useState(false);
   const [memoryStatus, setMemoryStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [geniffyState, setGeniffyState] = useState<{
+    enabled: boolean;
+    space: string;
+    briefing: string;
+    memories: Array<{ id: number | null; text: string }>;
+  } | null>(null);
+  const [correctId, setCorrectId] = useState<string>("");
+  const [correctText, setCorrectText] = useState("");
 
   useEffect(() => {
     setUsername(currentUser()?.username ?? "");
@@ -40,6 +48,12 @@ export default function SettingsPage() {
         if (me.preferredLanguage) setLanguage(me.preferredLanguage);
       })
       .catch((e) => setStatus({ kind: "err", text: e instanceof Error ? e.message : "Could not load profile." }));
+    void noxisApi
+      .getMemory()
+      .then((m) => setGeniffyState(m))
+      .catch(() => {
+        // Core may be offline; Convex memory controls still work.
+      });
   }, []);
 
   const handleSave = async () => {
@@ -109,19 +123,41 @@ export default function SettingsPage() {
         totalSessions += res.deletedSessions;
         hasMore = res.hasMore;
       }
+      const geniffyRes = await noxisApi.forgetMemory().catch(() => null);
       setPrefs({ language: "en", externalAiDefault: false });
       setName("");
       setEmail("");
       setLanguage("en");
       setExternalAi(false);
       setMemoryConfirm(false);
+      setGeniffyState((prev) => (prev ? { ...prev, briefing: "", memories: [] } : prev));
       await refreshProfile();
       setMemoryStatus({
         kind: "ok",
-        text: `Erased ${totalScans} investigation(s), ${totalIncidents} incident(s), ${totalSessions} device session(s), and cleared stored profile memory.`,
+        text: `Erased ${totalScans} investigation(s), ${totalIncidents} incident(s), ${totalSessions} device session(s)${geniffyRes?.ok ? `, and Geniffy space ${geniffyRes.space}` : ""}.`,
       });
     } catch (e) {
       setMemoryStatus({ kind: "err", text: e instanceof Error ? e.message : "Erasure failed." });
+    } finally {
+      setMemoryBusy(false);
+    }
+  };
+
+  const handleCorrectGeniffyMemory = async () => {
+    const idNum = Number(correctId);
+    if (!Number.isInteger(idNum) || idNum <= 0 || !correctText.trim()) return;
+    setMemoryBusy(true);
+    setMemoryStatus(null);
+    try {
+      const res = await noxisApi.correctMemory(idNum, correctText.trim());
+      if (!res.ok) throw new Error(res.reason || "Could not correct Geniffy memory.");
+      setCorrectId("");
+      setCorrectText("");
+      const updated = await noxisApi.getMemory().catch(() => null);
+      if (updated) setGeniffyState(updated);
+      setMemoryStatus({ kind: "ok", text: `Corrected Geniffy memory #${idNum}.` });
+    } catch (e) {
+      setMemoryStatus({ kind: "err", text: e instanceof Error ? e.message : "Correction failed." });
     } finally {
       setMemoryBusy(false);
     }
@@ -210,6 +246,45 @@ export default function SettingsPage() {
               <p role="status" style={{ fontSize: 12, color: memoryStatus.kind === "ok" ? "#111" : "var(--orange)" }}>
                 {memoryStatus.text}
               </p>
+            )}
+            {geniffyState?.enabled && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 12, borderRadius: 8, background: "#f7f7f7", border: "1px solid #e5e5e5" }}>
+                <p style={{ fontSize: 12 }}>
+                  Geniffy space: <code>{geniffyState.space}</code> · {geniffyState.memories.length} stored memory item(s)
+                </p>
+                {!!geniffyState.memories.length && (
+                  <div style={{ display: "grid", gridTemplateColumns: "140px 1fr auto", gap: 8, alignItems: "center" }}>
+                    <select
+                      aria-label="Select Geniffy memory to correct"
+                      value={correctId}
+                      onChange={(e) => setCorrectId(e.target.value)}
+                      style={{ height: 36, padding: "0 8px", borderRadius: 6, border: "1px solid #ccc", fontFamily: "var(--mono)", fontSize: 12 }}
+                    >
+                      <option value="">Select memory…</option>
+                      {geniffyState.memories.filter((m) => m.id != null).map((m) => (
+                        <option key={String(m.id)} value={String(m.id)}>
+                          #{m.id}: {m.text.slice(0, 32)}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      placeholder="Corrected fact (redacted before saving)…"
+                      value={correctText}
+                      onChange={(e) => setCorrectText(e.target.value)}
+                      style={{ height: 36, padding: "0 10px", borderRadius: 6, border: "1px solid #ccc", fontFamily: "var(--mono)", fontSize: 12 }}
+                    />
+                    <button
+                      type="button"
+                      className="nx-btn-light"
+                      disabled={memoryBusy || !correctId || !correctText.trim()}
+                      onClick={() => void handleCorrectGeniffyMemory()}
+                    >
+                      <span>Correct Memory</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
               <button

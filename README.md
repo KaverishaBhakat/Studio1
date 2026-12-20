@@ -47,10 +47,11 @@ Digital deception hides inside everyday messages, recruitment offers, payment QR
 
 | Step | What happens | Code |
 | --- | --- | --- |
-| Save | Stores non-secret project decisions, architecture context, and session summaries under `Studio1` via Geniffy MCP (`remember` / `briefing`) | [.env.example](.env.example) · [backend/ai/.env.example](backend/ai/.env.example) |
-| Redact & Isolate | Strips OTPs, passwords, API keys, and card/account numbers via NOXIS Veil before storage or AI calls | [backend/ai/app/services/redaction.py](backend/ai/app/services/redaction.py) · [frontend/src/app/privacy/page.tsx](frontend/src/app/privacy/page.tsx) |
-| Correct Memory | Lets users edit or reset stored profile memory (`users:correctMemory`) and local preferences | [backend/convex/users.ts](backend/convex/users.ts) · [frontend/src/app/settings/page.tsx](frontend/src/app/settings/page.tsx) |
-| Forget Me | Cascading erasure of all user scans, findings, events, reports, incidents, and paired browser sessions (`users:forgetMe`, `deleteScanCascade`) | [backend/convex/users.ts](backend/convex/users.ts) · [backend/convex/scans.ts](backend/convex/scans.ts) · [frontend/src/app/settings/page.tsx](frontend/src/app/settings/page.tsx) |
+| Initialize & Isolate | One shared `AsyncGeniffy` client per process with per-user spaces (`client.space(f"user_{user_id}")`) | [backend/ai/app/services/geniffy_memory.py](backend/ai/app/services/geniffy_memory.py) · [backend/ai/app/main.py](backend/ai/app/main.py) |
+| Recall & Continue | Before Gemini synthesizes a report, recalls `mem.briefing(cue=...)` inside `<memory>` tags (as notes, not instructions) | [backend/ai/app/agents/synthesis.py](backend/ai/app/agents/synthesis.py) |
+| Redact & Save | NOXIS Veil strips OTPs, passwords, API keys, and card numbers; then saves only redacted `role: "user"` messages via `mem.memories.add(...)` | [backend/ai/app/services/redaction.py](backend/ai/app/services/redaction.py) · [backend/ai/app/graph/workflow.py](backend/ai/app/graph/workflow.py) |
+| Correct & Forget Me | Users can inspect/correct memories (`mem.memories.correct`, `users:correctMemory`) or erase all data (`client.forget_space`, `users:forgetMe`) | [backend/ai/app/api/memory.py](backend/ai/app/api/memory.py) · [backend/convex/users.ts](backend/convex/users.ts) · [frontend/src/app/settings/page.tsx](frontend/src/app/settings/page.tsx) |
+| Test | Unit tests + live `mem.sources.wait(source.id)` → `briefing` → `forget_space` roundtrip test | [backend/ai/tests/test_geniffy_memory.py](backend/ai/tests/test_geniffy_memory.py) |
 
 - **Spaces:** One shared `Studio1` project space in Geniffy for architecture/engineering memory (`noxis-project-context`); runtime user investigations remain isolated per authenticated user in Convex.
 - **Data:** Test and synthetic fixtures only; raw OTPs, passwords, API keys, and card/account numbers are redacted by NOXIS Veil before storage or external AI calls. No API keys are committed (all secrets live in untracked `.env` / `.env.local` files or Convex/Render environment variables).
@@ -153,6 +154,7 @@ Reports: [Final readiness](docs/NOXIS_FINAL_READINESS.md) · [E2E report](docs/N
 | Name | Role | GitHub |
 | --- | --- | --- |
 | Saikat Bera | Creator & Full-Stack / AI Architect | [@Saikat-Bera04](https://github.com/Saikat-Bera04) |
+| Kaverisha Bhakat | Frontend | [@KaverishaBhakat](https://github.com/KaverishaBhakat) |
 
 ## Submission checklist
 

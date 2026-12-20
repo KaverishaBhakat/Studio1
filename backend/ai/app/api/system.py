@@ -62,6 +62,7 @@ async def ready(request: Request) -> dict:
         checks.setdefault("convex", "unreachable")
         checks.setdefault("convexFunctions", "unknown")
     checks["gemini"] = (await _gemini_status(s, getattr(request.app.state, "gemini", None))) if s.gemini_enabled else "not_configured"
+    checks["geniffy"] = "configured" if s.geniffy_enabled else "not_configured"
     checks["reputationProvider"] = s.reputation_provider or "not_configured"
     checks["reputationSecondary"] = s.reputation_secondary_provider or "not_configured"
     checks["privacyEngine"] = request.app.state.gateway.engine

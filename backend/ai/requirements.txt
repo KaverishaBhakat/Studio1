@@ -10,6 +10,7 @@ cryptography==51.0.1
 langgraph==1.3.4
 langchain-core==1.9.5
 google-genai==3.11.1
+geniffy==0.9.0
 presidio_analyzer==2.2.366
 spacy==3.8.21
 # Small English model (~13 MB). Presidio's default en_core_web_lg (~400 MB) is too heavy for Render.

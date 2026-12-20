@@ -312,6 +312,14 @@ export const noxisApi = {
   createPairingCode: (codeChallenge: string, label?: string) =>
     request<{ pairingCode: string; expiresAt: number }>("/v1/extension/pairing", { method: "POST", json: { codeChallenge, ...(label ? { label } : {}) } }),
   revokeDevice: (sessionId: string) => request<void>("/v1/extension/revoke", { method: "POST", json: { sessionId } }),
+
+  getMemory: (cue = "") =>
+    request<{ enabled: boolean; space: string; briefing: string; memories: Array<{ id: number | null; text: string; createdAt?: string | null }> }>(
+      `/v1/memory${cue ? `?cue=${enc(cue)}` : ""}`),
+  correctMemory: (memoryId: number, text: string) =>
+    request<{ ok: boolean; reason?: string; requestId?: string | null }>("/v1/memory/correct", { method: "POST", json: { memoryId, text } }),
+  forgetMemory: () =>
+    request<{ ok: boolean; space?: string; reason?: string; requestId?: string | null }>("/v1/memory", { method: "DELETE" }),
 };
 
 export function errorMessage(err: unknown, fallback = "Something went wrong."): string {

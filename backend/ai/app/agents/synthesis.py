@@ -13,6 +13,7 @@ from app.agents.base import ai_allowed
 from app.graph.state import Deps, InvestigationState
 from app.models.findings import Finding
 from app.services.gemini import GeminiUnavailable
+from app.services.geniffy_memory import EMPTY_MEMORY_TEXT, wrap_memory
 
 CATEGORIES = ("job_scam", "banking_scam", "phishing", "fake_delivery", "lottery_scam", "investment_scam", "digital_arrest",
               "loan_scam", "qr_scam", "impersonation", "fake_customer_support", "credential_harvesting")
@@ -96,8 +97,14 @@ async def synthesis_agent(state: InvestigationState, deps: Deps) -> dict:
     feedback = ""
     if state.get("critic") and not state["critic"].get("passed"):
         feedback = "\nA reviewer rejected the previous draft for: " + "; ".join(i["detail"] for i in state["critic"]["issues"][:6])
+    owner_id = state.get("owner_id", "")
+    if deps.geniffy is not None and owner_id:
+        briefing = await deps.geniffy.briefing(owner_id, cue=state.get("text", ""))
+        memory_block = wrap_memory(briefing)
+    else:
+        memory_block = wrap_memory(EMPTY_MEMORY_TEXT)
     try:
-        out = await deps.gemini.generate_json(TASK.format(lang=lang, band=risk["band"]) + feedback, AiSynthesis, state.get("text", ""), context=ctx, temperature=0.2)
+        out = await deps.gemini.generate_json(memory_block + "\n\n" + TASK.format(lang=lang, band=risk["band"]) + feedback, AiSynthesis, state.get("text", ""), context=ctx, temperature=0.2)
         return {"synthesis": out.model_dump(), "synthesis_attempts": attempts}
     except GeminiUnavailable as e:
         return {"synthesis": None, "synthesis_attempts": attempts, "limitations": [f"AI narrative unavailable ({e}); template summary used."]}

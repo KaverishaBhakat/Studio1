@@ -279,6 +279,12 @@ async def persist(state: InvestigationState, config) -> dict:
         **({"claimedOrganization": orgs[0]["organization"]} if orgs else {}),
         **({"senderDomain": facts["senderDomains"][0]} if facts.get("senderDomains") else {}),
     })
+    if deps.geniffy is not None and state.get("owner_id") and state.get("text"):
+        await deps.geniffy.remember_user_message(
+            state["owner_id"],
+            state["text"],
+            title=f"Scan {state['scan_id']}",
+        )
     return {}
 
 

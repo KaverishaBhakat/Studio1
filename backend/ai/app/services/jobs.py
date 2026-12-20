@@ -23,12 +23,13 @@ HEARTBEAT_SECONDS = 20
 
 
 class JobRunner:
-    def __init__(self, settings: Settings, convex, gemini, reputation, gateway: PrivacyGateway) -> None:
+    def __init__(self, settings: Settings, convex, gemini, reputation, gateway: PrivacyGateway, geniffy=None) -> None:
         self._s = settings
         self._convex = convex
         self._gemini = gemini
         self._reputation = reputation
         self._gateway = gateway
+        self._geniffy = geniffy
         self._sem = asyncio.Semaphore(settings.max_concurrent_jobs)
         self._seen: dict[str, float] = {}
         self._tasks: set[asyncio.Task] = set()
@@ -96,9 +97,10 @@ class JobRunner:
                 image = None
                 if job.get("imageUrl"):
                     image = await self._convex.download_storage(job["imageUrl"], self._s.max_upload_bytes)
-                deps = Deps(self._s, self._gemini, self._reputation, self._convex, self._gateway, emit)
+                deps = Deps(self._s, self._gemini, self._reputation, self._convex, self._gateway, emit, geniffy=self._geniffy)
                 state = {
-                    "scan_id": scan_id, "attempt": attempt, "input_type": job["inputType"], "text": job["redactedInput"],
+                    "scan_id": scan_id, "owner_id": job.get("ownerId", ""), "attempt": attempt,
+                    "input_type": job["inputType"], "text": job["redactedInput"],
                     "consent": job["consent"], "privacy": job["privacy"], "qr": job.get("qr"), "image_png": image,
                     "language": {"preferred": job.get("language")},
                 }

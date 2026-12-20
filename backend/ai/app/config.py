@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     gemini_timeout_seconds: float = 20.0
     gemini_max_concurrency: int = 4
 
+    geniffy_api_key: str = ""
+    geniffy_timeout_seconds: float = 15.0
+
     reputation_provider: Literal["", "google_safe_browsing", "virustotal"] = ""
     google_safe_browsing_api_key: str = ""
     virustotal_api_key: str = ""
@@ -88,6 +91,10 @@ class Settings(BaseSettings):
     @property
     def gemini_enabled(self) -> bool:
         return bool(self.gemini_api_key and self.gemini_model)
+
+    @property
+    def geniffy_enabled(self) -> bool:
+        return bool(self.geniffy_api_key.strip())
 
     @property
     def cors_origins(self) -> list[str]:

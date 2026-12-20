@@ -11,13 +11,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api import incidents, internal, privacy, scans, system, threats, urls
+from app.api import incidents, internal, memory, privacy, scans, system, threats, urls
 from app.config import APP_VERSION, get_settings
 from app.security.auth import Authenticator
 from app.security.rate_limit import RateLimiter
 from app.security.signing import NonceCache
 from app.services.convex import ConvexClient
 from app.services.gemini import GeminiService
+from app.services.geniffy_memory import GeniffyMemoryService
 from app.services.jobs import JobRunner
 from app.services.redaction import get_gateway
 from app.services.reputation import ReputationService
@@ -33,20 +34,24 @@ async def lifespan(app: FastAPI):
     configure_logging(s.log_level)
     convex = ConvexClient(s)
     gemini = GeminiService(s)
+    geniffy = GeniffyMemoryService(s)
     reputation = ReputationService(s, convex)
     gateway = get_gateway()
     app.state.convex = convex
     app.state.gemini = gemini
+    app.state.geniffy = geniffy
     app.state.reputation = reputation
     app.state.gateway = gateway
     app.state.authenticator = Authenticator(s, convex)
     app.state.nonces = NonceCache(s.internal_request_max_age_seconds * 2)
     app.state.limiter = RateLimiter()
-    app.state.runner = JobRunner(s, convex, gemini, reputation, gateway)
-    logger.info("fraudx started", extra={"fields": {"env": s.app_env, "gemini": s.gemini_enabled, "reputation": s.reputation_provider or "none",
+    app.state.runner = JobRunner(s, convex, gemini, reputation, gateway, geniffy=geniffy)
+    logger.info("fraudx started", extra={"fields": {"env": s.app_env, "gemini": s.gemini_enabled, "geniffy": s.geniffy_enabled,
+                                                     "reputation": s.reputation_provider or "none",
                                                      "privacyEngine": gateway.engine}})
     yield
     await app.state.runner.drain()
+    await geniffy.aclose()
     await reputation.aclose()
     await convex.aclose()
 
@@ -161,7 +166,7 @@ def create_app() -> FastAPI:
         logger.exception("unhandled error: %s", type(exc).__name__)
         return envelope(request, 500, "INTERNAL_ERROR", "An internal error occurred")
 
-    for r in (system.router, internal.router, scans.router, urls.router, threats.router, privacy.router, incidents.router):
+    for r in (system.router, internal.router, memory.router, scans.router, urls.router, threats.router, privacy.router, incidents.router):
         app.include_router(r)
     return app
 
