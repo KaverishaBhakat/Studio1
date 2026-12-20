@@ -27,9 +27,9 @@
 | | |
 | --- | --- |
 | Video (3 minutes) | _Add 3-minute demo video link before submission_ |
-| Live app | `http://localhost:3000` (local) · _Add deployed Vercel URL_ |
-| Slides (PDF) | [docs/slides.pdf](docs/slides.pdf) |
-| Architecture & Audit Docs | [docs/NOXIS_ARCHITECTURE.md](docs/NOXIS_ARCHITECTURE.md) · [docs/NOXIS_DEMO_GUIDE.md](docs/NOXIS_DEMO_GUIDE.md) |
+| Live app | [https://noxis-kappa.vercel.app/](https://noxis-kappa.vercel.app/) (live) · `http://localhost:3000` (local) |
+| Slides (PDF) | [backend/docs/NOXIS_Buildathon_2026.pdf](backend/docs/NOXIS_Buildathon_2026.pdf) |
+| Architecture & Audit Docs | [backend/docs/NOXIS_ARCHITECTURE.md](backend/docs/NOXIS_ARCHITECTURE.md) · [backend/docs/NOXIS_SECURITY_AUDIT.md](backend/docs/NOXIS_SECURITY_AUDIT.md) |
 
 ## The problem
 
@@ -53,8 +53,9 @@ Digital deception hides inside everyday messages, recruitment offers, payment QR
 | Correct & Forget Me | Users can inspect/correct memories (`mem.memories.correct`, `users:correctMemory`) or erase all data (`client.forget_space`, `users:forgetMe`) | [backend/ai/app/api/memory.py](backend/ai/app/api/memory.py) · [backend/convex/users.ts](backend/convex/users.ts) · [frontend/src/app/settings/page.tsx](frontend/src/app/settings/page.tsx) |
 | Test | Unit tests + live `mem.sources.wait(source.id)` → `briefing` → `forget_space` roundtrip test | [backend/ai/tests/test_geniffy_memory.py](backend/ai/tests/test_geniffy_memory.py) |
 
-- **Spaces:** One shared `Studio1` project space in Geniffy for architecture/engineering memory (`noxis-project-context`); runtime user investigations remain isolated per authenticated user in Convex.
+- **Spaces:** One shared `Studio1` project space in Geniffy for architecture/engineering memory (`noxis-project-context`); runtime user memory is isolated per authenticated user in `client.space(f"user_{user_id}")` (`backend/ai/app/services/geniffy_memory.py`).
 - **Data:** Test and synthetic fixtures only; raw OTPs, passwords, API keys, and card/account numbers are redacted by NOXIS Veil before storage or external AI calls. No API keys are committed (all secrets live in untracked `.env` / `.env.local` files or Convex/Render environment variables).
+- **Verify Geniffy integration:** Set `GENIFFY_API_KEY` in `backend/ai/.env` (see [backend/ai/.env.example](backend/ai/.env.example)) and run `cd backend/ai && .venv/bin/pytest tests/test_geniffy_memory.py -v` (runs unit tests + live `memories.add` → `sources.wait` → `briefing` → `forget_space` roundtrip).
 
 ## Impact
 
@@ -122,11 +123,12 @@ cd extension && cp .env.example .env.local && npm install && npm run build
 | Layer | Result (2026-12-19, against cloud Convex `content-schnauzer-933`) |
 |---|---|
 | Core unit tests | 108 passed |
+| Geniffy Memory (unit + live `api.geniffy.com` roundtrip) | 3 passed (2026-12-20, `test_geniffy_memory.py`) |
 | Live integration + user journeys (real Convex, Gemini, Safe Browsing) | 39 passed |
 | Browser journeys, NOXIS Web (Playwright: sign-in, live investigation, report, Veil, identity, Intel, Nexus, Recovery, outage) | 11 passed |
 | Browser journeys, NOXIS Shield loaded in Chromium (pairing, DNR blocking, feed, outage) | 10 passed |
 
-Reports: [Final readiness](docs/NOXIS_FINAL_READINESS.md) · [E2E report](docs/NOXIS_E2E_TEST_REPORT.md) · [Connectivity matrix](docs/NOXIS_CONNECTIVITY_MATRIX.md) · [Security audit](docs/NOXIS_SECURITY_AUDIT.md) · [Demo guide](docs/NOXIS_DEMO_GUIDE.md) · [Deployment guide](docs/NOXIS_DEPLOYMENT_GUIDE.md) · [Bug fix log](docs/NOXIS_BUG_FIX_LOG.md)
+Docs: [Architecture](backend/docs/NOXIS_ARCHITECTURE.md) · [Security audit](backend/docs/NOXIS_SECURITY_AUDIT.md) · [Slides (PDF)](backend/docs/NOXIS_Buildathon_2026.pdf)
 
 ## Tech stack
 
@@ -138,7 +140,7 @@ Reports: [Final readiness](docs/NOXIS_FINAL_READINESS.md) · [E2E report](docs/N
 | AI & Embeddings | Google Gemini (`gemini-3.5-flash-lite`, `gemini-embedding-001`) |
 | Browser Defense | Chrome Manifest V3, `declarativeNetRequest`, Vite, React, TypeScript |
 | Threat Reputation | Google Safe Browsing (primary), VirusTotal report lookup (second opinion for full investigations, quota-guarded), reviewed indicator feed |
-| Memory | Geniffy |
+| Memory | Geniffy Python SDK (`geniffy==0.9.0`, per-user `user_<id>` spaces via `GENIFFY_API_KEY`) |
 
 ## Known limitations
 
@@ -147,7 +149,6 @@ Reports: [Final readiness](docs/NOXIS_FINAL_READINESS.md) · [E2E report](docs/N
 - **Shield session:** the extension token is memory-only, so re-pair after a browser restart.
 - **Cloud Convex with a laptop API:** Convex cannot reach `localhost`, so NOXIS Core starts jobs itself. A scan interrupted by a Core crash fails rather than retrying until Core has a public URL.
 - **Risk scores** are an evidence-weighted index under a fixed policy, not fraud probabilities. Similarity is not proof of common ownership.
-- **Not deployed to production.** See [docs/NOXIS_DEPLOYMENT_GUIDE.md](docs/NOXIS_DEPLOYMENT_GUIDE.md).
 
 ## Team
 
@@ -160,10 +161,11 @@ Reports: [Final readiness](docs/NOXIS_FINAL_READINESS.md) · [E2E report](docs/N
 
 - [x] Self-contained `frontend/`, `backend/`, and `extension/` modules with `.env.example` templates and no committed API keys
 - [x] `README.md` documents where and how Geniffy is used with verified repository file links
-- [x] "Forget me" (`users:forgetMe`) and correct-memory (`users:correctMemory`) controls in [backend/convex/users.ts](backend/convex/users.ts) and [frontend/src/app/settings/page.tsx](frontend/src/app/settings/page.tsx)
+- [x] "Forget me" (`client.forget_space`, `users:forgetMe`) and correct-memory (`mem.memories.correct`, `users:correctMemory`) controls in [backend/ai/app/api/memory.py](backend/ai/app/api/memory.py), [backend/convex/users.ts](backend/convex/users.ts), and [frontend/src/app/settings/page.tsx](frontend/src/app/settings/page.tsx)
 - [x] `frontend/` TypeScript check (`tsc --noEmit`) and production build (`next build`) passing
 - [x] `extension/` TypeScript check and Vite MV3 build (`extension/dist/`) passing
-- [ ] Add 3-minute demo video link and `docs/slides.pdf`
+- [x] Presentation slides added at [backend/docs/NOXIS_Buildathon_2026.pdf](backend/docs/NOXIS_Buildathon_2026.pdf)
+- [ ] Add 3-minute demo video link
 - [ ] Submit the Buildathon developer feedback form
 
 ---
