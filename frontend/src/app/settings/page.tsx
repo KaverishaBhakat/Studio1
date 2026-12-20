@@ -21,6 +21,9 @@ export default function SettingsPage() {
   const [externalAi, setExternalAi] = useState(false);
   const [status, setStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [memoryConfirm, setMemoryConfirm] = useState(false);
+  const [memoryBusy, setMemoryBusy] = useState(false);
+  const [memoryStatus, setMemoryStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   useEffect(() => {
     setUsername(currentUser()?.username ?? "");
@@ -64,6 +67,63 @@ export default function SettingsPage() {
       setProfileStatus({ kind: "err", text: e instanceof Error ? e.message : "Update failed." });
     } finally {
       setProfileBusy(false);
+    }
+  };
+
+  const handleResetProfileMemory = async () => {
+    setMemoryBusy(true);
+    setMemoryStatus(null);
+    try {
+      await convexMutation("users:correctMemory", { resetProfile: true });
+      setPrefs({ language: "en", externalAiDefault: false });
+      setName("");
+      setEmail("");
+      setLanguage("en");
+      setExternalAi(false);
+      await refreshProfile();
+      setMemoryStatus({ kind: "ok", text: "Stored profile memory and local preferences reset." });
+    } catch (e) {
+      setMemoryStatus({ kind: "err", text: e instanceof Error ? e.message : "Reset failed." });
+    } finally {
+      setMemoryBusy(false);
+    }
+  };
+
+  const handleForgetMe = async () => {
+    setMemoryBusy(true);
+    setMemoryStatus(null);
+    try {
+      let totalScans = 0;
+      let totalIncidents = 0;
+      let totalSessions = 0;
+      let hasMore = true;
+      while (hasMore) {
+        const res = await convexMutation<{
+          deletedScans: number;
+          deletedIncidents: number;
+          deletedSessions: number;
+          hasMore: boolean;
+        }>("users:forgetMe", {});
+        totalScans += res.deletedScans;
+        totalIncidents += res.deletedIncidents;
+        totalSessions += res.deletedSessions;
+        hasMore = res.hasMore;
+      }
+      setPrefs({ language: "en", externalAiDefault: false });
+      setName("");
+      setEmail("");
+      setLanguage("en");
+      setExternalAi(false);
+      setMemoryConfirm(false);
+      await refreshProfile();
+      setMemoryStatus({
+        kind: "ok",
+        text: `Erased ${totalScans} investigation(s), ${totalIncidents} incident(s), ${totalSessions} device session(s), and cleared stored profile memory.`,
+      });
+    } catch (e) {
+      setMemoryStatus({ kind: "err", text: e instanceof Error ? e.message : "Erasure failed." });
+    } finally {
+      setMemoryBusy(false);
     }
   };
 
@@ -139,6 +199,57 @@ export default function SettingsPage() {
             <p className="nx-card-p">Sensitive values (OTPs, passwords, card numbers, Aadhaar/PAN, keys) are redacted on the server before anything is stored or sent to AI. This cannot be disabled.</p>
             <p className="nx-card-p">Investigations are retained for 30 days, uploaded images for 24 hours. Delete any investigation from its report; deletion cascades to findings, events and images.</p>
             <p className="nx-card-p">Connected browsers: <Link href="/protection" style={{ fontWeight: 600 }}>manage devices →</Link></p>
+          </div>
+
+          <div className="nx-bento nx-bento--white nx-col-12">
+            <span className="nx-tag nx-tag--orange">MEMORY &amp; FORGET ME</span>
+            <p className="nx-card-p">
+              Correct your stored profile memory above, reset optional profile fields &amp; local preferences, or permanently erase all investigations, findings, reports, incidents, and paired browser sessions.
+            </p>
+            {memoryStatus && (
+              <p role="status" style={{ fontSize: 12, color: memoryStatus.kind === "ok" ? "#111" : "var(--orange)" }}>
+                {memoryStatus.text}
+              </p>
+            )}
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+              <button
+                type="button"
+                className="nx-btn-light"
+                disabled={memoryBusy}
+                onClick={() => void handleResetProfileMemory()}
+              >
+                <span>{memoryBusy ? "Working…" : "Reset Profile Memory"}</span>
+              </button>
+              {!memoryConfirm ? (
+                <button
+                  type="button"
+                  className="nx-btn-dark"
+                  disabled={memoryBusy}
+                  onClick={() => setMemoryConfirm(true)}
+                >
+                  <span>Forget Me (Erase All My Data)</span>
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="nx-btn-dark"
+                    disabled={memoryBusy}
+                    onClick={() => void handleForgetMe()}
+                  >
+                    <span>{memoryBusy ? "Erasing…" : "Confirm Permanent Erasure"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="nx-btn-light"
+                    disabled={memoryBusy}
+                    onClick={() => setMemoryConfirm(false)}
+                  >
+                    <span>Cancel</span>
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           <div className="nx-bento nx-bento--tile nx-col-12">

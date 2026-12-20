@@ -47,13 +47,13 @@ Digital deception hides inside everyday messages, recruitment offers, payment QR
 
 | Step | What happens | Code |
 | --- | --- | --- |
-| Save | Stores non-secret project decisions, architecture context, and session summaries under `Studio1` | [src/memory/](src/memory/) |
-| Return | Resumes across sessions and tools with persistent project context | [docs/NOXIS_IMPLEMENTATION_PLAN.md](docs/NOXIS_IMPLEMENTATION_PLAN.md) |
-| Retrieve | Recalls project state and prior decisions via Geniffy `profile()`, `briefing()`, and `search()` | [docs/NOXIS_FEATURE_AUDIT.md](docs/NOXIS_FEATURE_AUDIT.md) |
-| Continue | Keeps frontend, backend, and extension aligned on exact tokens, API contracts, and security rules | [backend/API_REFERENCE.md](backend/API_REFERENCE.md) |
+| Save | Stores non-secret project decisions, architecture context, and session summaries under `Studio1` via Geniffy MCP (`remember` / `briefing`) | [.env.example](.env.example) · [backend/ai/.env.example](backend/ai/.env.example) |
+| Redact & Isolate | Strips OTPs, passwords, API keys, and card/account numbers via NOXIS Veil before storage or AI calls | [backend/ai/app/services/redaction.py](backend/ai/app/services/redaction.py) · [frontend/src/app/privacy/page.tsx](frontend/src/app/privacy/page.tsx) |
+| Correct Memory | Lets users edit or reset stored profile memory (`users:correctMemory`) and local preferences | [backend/convex/users.ts](backend/convex/users.ts) · [frontend/src/app/settings/page.tsx](frontend/src/app/settings/page.tsx) |
+| Forget Me | Cascading erasure of all user scans, findings, events, reports, incidents, and paired browser sessions (`users:forgetMe`, `deleteScanCascade`) | [backend/convex/users.ts](backend/convex/users.ts) · [backend/convex/scans.ts](backend/convex/scans.ts) · [frontend/src/app/settings/page.tsx](frontend/src/app/settings/page.tsx) |
 
-- **Spaces:** One shared `Studio1` project space for architecture/engineering memory; user investigations remain isolated per authenticated user in Convex.
-- **Data:** Test and synthetic fixtures only; raw OTPs, passwords, API keys, and card/account numbers are redacted by NOXIS Veil before storage or external AI calls.
+- **Spaces:** One shared `Studio1` project space in Geniffy for architecture/engineering memory (`noxis-project-context`); runtime user investigations remain isolated per authenticated user in Convex.
+- **Data:** Test and synthetic fixtures only; raw OTPs, passwords, API keys, and card/account numbers are redacted by NOXIS Veil before storage or external AI calls. No API keys are committed (all secrets live in untracked `.env` / `.env.local` files or Convex/Render environment variables).
 
 ## Impact
 
@@ -156,9 +156,10 @@ Reports: [Final readiness](docs/NOXIS_FINAL_READINESS.md) · [E2E report](docs/N
 
 ## Submission checklist
 
-- [x] Self-contained `frontend/`, `backend/`, and `extension/` modules with `.env.example` templates and no committed secrets
+- [x] Self-contained `frontend/`, `backend/`, and `extension/` modules with `.env.example` templates and no committed API keys
+- [x] `README.md` documents where and how Geniffy is used with verified repository file links
+- [x] "Forget me" (`users:forgetMe`) and correct-memory (`users:correctMemory`) controls in [backend/convex/users.ts](backend/convex/users.ts) and [frontend/src/app/settings/page.tsx](frontend/src/app/settings/page.tsx)
 - [x] `frontend/` TypeScript check (`tsc --noEmit`) and production build (`next build`) passing
-- [x] Live integration, user-journey and Playwright browser + extension E2E suites passing (see docs/NOXIS_E2E_TEST_REPORT.md)
 - [x] `extension/` TypeScript check and Vite MV3 build (`extension/dist/`) passing
 - [ ] Add 3-minute demo video link and `docs/slides.pdf`
 - [ ] Submit the Buildathon developer feedback form
