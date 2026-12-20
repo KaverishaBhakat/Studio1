@@ -66,7 +66,7 @@ Digital deception hides inside everyday messages, recruitment offers, payment QR
 ## How it works
 
 1. **Multimodal Intake & Privacy Gateway**: User submits text, URL, screenshot, or QR payload in `frontend/` or `extension/`. NOXIS Veil strips sensitive tokens.
-2. **LangGraph Agentic Orchestration (`backend/ai/app/graph/workflow.py`)**: `validate_input -> privacy_gateway -> extraction -> router` fans out across parallel agents (`social_engineering`, `financial`, `domain_identity`, `reputation`, `privacy_guardian`, `retrieval`), then runs `aggregate -> risk -> synthesis -> critic -> finalize -> persist`.
+2. **LangGraph Agentic Orchestration (`backend/ai/app/graph/workflow.py`)**: `validate_input -> privacy_gateway -> extraction -> router` fans out across parallel agents (`social_engineering`, `financial`, `domain_identity`, `reputation`, `site_inspection`, `privacy_guardian`, `retrieval`), then runs `aggregate -> risk -> synthesis -> critic -> finalize -> persist`. Risk scores come from a deterministic, versioned policy; Gemini only adds findings and a narrative that a deterministic critic must approve.
 3. **Reactive State & Semantic Memory (`backend/convex/`)**: Convex stores scans, findings, events, campaigns, and reviewed patterns with Gemini Embeddings + Vector Search.
 4. **Proactive Browser Enforcement (`extension/`)**: NOXIS Shield syncs threat indicators and personal blocklists into Chrome DNR dynamic rules and intercepts suspicious external links before navigation.
 
@@ -76,59 +76,73 @@ Digital deception hides inside everyday messages, recruitment offers, payment QR
 Studio1/
 ├── README.md                    # Project overview and setup
 ├── .env.example                 # Public environment template (no secrets)
-├── .gitignore                   # Ignores node_modules, .next, dist, .venv, .env*
-├── docs/                        # NOXIS architecture, audit, readiness, demo & test docs
-├── frontend/                    # Next.js 16 + TypeScript + GSAP landing & 18 app routes
+├── .gitignore                   # Ignores node_modules, .next, dist, .venv, .env*, .convex/
+├── frontend/                    # NOXIS Web: Next.js 16 + TypeScript + GSAP landing & app routes
 ├── backend/
-│   ├── convex/                  # Convex schema, auth, campaigns, scans, extension sessions
-│   ├── ai/                      # FastAPI + LangGraph multi-agent service & deterministic risk engine
-│   └── datasets/                # Synthetic scam patterns, official domains, evaluation fixtures
-├── extension/                   # Chrome Manifest V3 NOXIS Shield (Vite + React + TS + src/ui)
-├── e2e/                         # Playwright journeys: NOXIS Web + NOXIS Shield loaded in Chromium
-└── scripts/                     # setup-dev, start-dev, health-check, test-all, build-all, secret-scan
+│   ├── ai/                      # NOXIS Core: FastAPI + LangGraph agents, NOXIS Veil, risk engine, tests
+│   │   ├── app/                 #   api/ · graph/ · agents/ · services/ · security/ · models/
+│   │   ├── scripts/             #   seed.py (knowledge base + embeddings), benchmark.py
+│   │   └── tests/               #   pytest: offline unit + live integration suites
+│   ├── convex/                  # Convex schema, auth, scans, campaigns, threats, extension, crons
+│   ├── datasets/                # Synthetic scam patterns, official domains, evaluation fixtures
+│   ├── docs/                    # Architecture, security audit, slides (PDF)
+│   └── render.yaml              # Render blueprint for NOXIS Core
+└── extension/                   # NOXIS Shield: Chrome Manifest V3 (Vite + React + TS)
 ```
 
 ## Run it locally
 
-Requirements: Node 20+, Python 3.11+, Chrome 116+.
+Requirements: Node 20+, Python 3.13, Chrome 116+, and a Convex account (or `npx convex dev --local`).
+
+**1. Convex (database, auth, crons)**
 
 ```bash
-scripts/setup-dev.sh            # installs deps, creates .venv, copies .env templates (never overwrites), checks required vars
-scripts/start-dev.sh --seed     # local Convex -> NOXIS Core :8000 -> NOXIS Web :3000 -> builds NOXIS Shield; seeds once
-scripts/health-check.sh         # Convex, Core readiness, Gemini, providers, CORS, extension build
-scripts/test-all.sh             # typechecks, unit, live integration + journeys, Playwright web + extension journeys
-scripts/build-all.sh            # production builds + bundle secret scan
-scripts/start-dev.sh stop       # stops only what start-dev started
+cd backend
+npm install
+npx convex dev                       # creates/links a deployment and writes backend/.env.local
+# In a second terminal, set the deployment env Convex needs (same secret as NOXIS Core):
+npx convex env set INTERNAL_SIGNING_SECRET "$(openssl rand -hex 32)"
+npx convex env set BACKEND_URL http://localhost:8000
 ```
 
-- Use the cloud dev deployment instead of a local one with `NOXIS_CONVEX=cloud`.
-- Run on another web port with `WEB_PORT=3001` (add `WEB_MODE=prod` when a `next dev` already runs in `frontend/`).
-- Then load the extension: `chrome://extensions` → **Developer mode** → **Load unpacked** → `extension/dist/`. Open the popup → **Connect Account** → approve in the dashboard tab.
-
-Every variable is documented in [docs/NOXIS_ENVIRONMENT_GUIDE.md](docs/NOXIS_ENVIRONMENT_GUIDE.md). Secrets live only in `backend/ai/.env` and the Convex deployment env, never in the frontend or extension. Never commit `.env` or `.env.local`.
-
-<details><summary>Manual steps (without the scripts)</summary>
+**2. NOXIS Core (FastAPI)**
 
 ```bash
-cd backend && npm install && npx convex dev            # Convex (needs INTERNAL_SIGNING_SECRET + BACKEND_URL set on the deployment)
-cd backend/ai && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-cp .env.example .env && .venv/bin/python -m scripts.seed && .venv/bin/uvicorn app.main:app --port 8000
-cd frontend && cp .env.example .env.local && npm install && npm run dev
-cd extension && cp .env.example .env.local && npm install && npm run build
+cd backend/ai
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+cp .env.example .env
+# Edit .env: CONVEX_URL / CONVEX_SITE_URL from step 1, the SAME INTERNAL_SIGNING_SECRET,
+# a different 32+ char EXTENSION_TOKEN_SECRET, and optionally GEMINI_API_KEY, GENIFFY_API_KEY,
+# REPUTATION_PROVIDER + its key. Add chrome-extension://<id> to ALLOWED_ORIGINS for Shield.
+.venv/bin/python -m scripts.seed     # loads scam patterns, official domains, demo indicators (idempotent)
+.venv/bin/uvicorn app.main:app --port 8000
+curl -s localhost:8000/ready         # expect "status": "ready"
 ```
-</details>
+
+**3. NOXIS Web and NOXIS Shield**
+
+```bash
+cd frontend && cp .env.example .env.local && npm install && npm run dev     # http://localhost:3000
+cd extension && cp .env.example .env.local && npm install && npm run build  # outputs extension/dist/
+```
+
+Load the extension: `chrome://extensions` → **Developer mode** → **Load unpacked** → `extension/dist/`. Open the popup → **Connect Account** → approve in the dashboard tab.
+
+Every Core variable is declared and validated in [backend/ai/app/config.py](backend/ai/app/config.py); where each one lives (Core vs Convex) is in [Architecture §4](backend/docs/NOXIS_ARCHITECTURE.md#4-configuration). Secrets live only in `backend/ai/.env` and the Convex deployment env, never in the frontend or extension. Never commit `.env` or `.env.local`.
 
 ## Testing and readiness
 
-| Layer | Result (2026-12-19, against cloud Convex `content-schnauzer-933`) |
+| Layer | Result |
 |---|---|
-| Core unit tests | 108 passed |
+| Core unit tests, offline (`cd backend/ai && .venv/bin/pytest -m "not integration and not live_provider"`) | 155 passed, 2 skipped (2026-12-20) |
 | Geniffy Memory (unit + live `api.geniffy.com` roundtrip) | 3 passed (2026-12-20, `test_geniffy_memory.py`) |
-| Live integration + user journeys (real Convex, Gemini, Safe Browsing) | 39 passed |
+| Live integration + user journeys (real Convex, Gemini, Safe Browsing; `pytest -m integration`) | 39 passed (2026-12-19, cloud Convex) |
 | Browser journeys, NOXIS Web (Playwright: sign-in, live investigation, report, Veil, identity, Intel, Nexus, Recovery, outage) | 11 passed |
 | Browser journeys, NOXIS Shield loaded in Chromium (pairing, DNR blocking, feed, outage) | 10 passed |
 
 Docs: [Architecture](backend/docs/NOXIS_ARCHITECTURE.md) · [Security audit](backend/docs/NOXIS_SECURITY_AUDIT.md) · [Slides (PDF)](backend/docs/NOXIS_Buildathon_2026.pdf)
+
+The [security audit](backend/docs/NOXIS_SECURITY_AUDIT.md) (2026-12-20) found no critical or high issues, and lists 3 medium and 4 low findings with fixes. Most concern Geniffy consent and the completeness of "Forget me".
 
 ## Tech stack
 
@@ -148,6 +162,7 @@ Docs: [Architecture](backend/docs/NOXIS_ARCHITECTURE.md) · [Security audit](bac
 - **Browser enforcement:** blocking uses Chrome DNR rules for your blocklist and reviewer-approved feed indicators (Automatic mode). MV3 cannot synchronously ask the backend before every navigation, and NOXIS does not claim to. Link clicks are checked within 2 s.
 - **Shield session:** the extension token is memory-only, so re-pair after a browser restart.
 - **Cloud Convex with a laptop API:** Convex cannot reach `localhost`, so NOXIS Core starts jobs itself. A scan interrupted by a Core crash fails rather than retrying until Core has a public URL.
+- **Forget me** erases your investigations, incidents, device sessions, profile fields and Geniffy space. It does not delete the login account itself (see audit M-3). Core runs as a single instance because its replay cache and per-minute limits are in memory.
 - **Risk scores** are an evidence-weighted index under a fixed policy, not fraud probabilities. Similarity is not proof of common ownership.
 
 ## Team
